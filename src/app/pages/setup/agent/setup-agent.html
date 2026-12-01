@@ -115,7 +115,7 @@
         </p>
         <div class="question-actions">
           <span class="hint">One per request type, ready to review and activate</span>
-          <a oc-button size="sm" routerLink="/setup/workflows">View workflows</a>
+          <a oc-button size="sm" routerLink="/setup/workflows" [state]="{ fromAgent: true }">View workflows</a>
         </div>
       </section>
     }

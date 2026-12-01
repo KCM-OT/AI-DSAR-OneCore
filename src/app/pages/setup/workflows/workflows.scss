@@ -18,6 +18,23 @@
   gap: var(--oc-spacing-2);
 }
 
+// ---- Simulated load (after the setup chat) --------------------------------------------------
+
+.loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--oc-spacing-4);
+  color: var(--oc-accent);
+
+  p {
+    margin: 0;
+    color: var(--oc-muted-foreground);
+  }
+}
+
 // ---- Notices ---------------------------------------------------------------------------------
 
 .notices {

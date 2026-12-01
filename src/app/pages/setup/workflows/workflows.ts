@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { OcAlert } from '@onetrust/onecore/alert';
 import { OcAvatar } from '@onetrust/onecore/avatar';
 import { OcButton } from '@onetrust/onecore/button';
@@ -34,6 +34,7 @@ import {
 } from '@onetrust/onecore/data-grid';
 import { OcIcon } from '@onetrust/onecore/icon';
 import { OcIconButton } from '@onetrust/onecore/icon-button';
+import { OcLoading } from '@onetrust/onecore/loading';
 import { OcMenu, OcMenuItem, OcMenuItemRadio, OcMenuRadioGroup, OcMenuTrigger } from '@onetrust/onecore/menu';
 import { OcTag, type OcTagColor } from '@onetrust/onecore/tag';
 import { AgentWorkflows } from '../../../data/agent-workflows';
@@ -103,6 +104,9 @@ const COLUMNS: ColumnDef<typeof features, Workflow, any>[] = [
   },
 ];
 
+/** How long the simulated hand-off load lasts. */
+const LOADING_MS = 2000;
+
 const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
   Draft: undefined,
   Activated: 'green',
@@ -131,6 +135,7 @@ const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
     OcDataGridToolbar,
     OcIcon,
     OcIconButton,
+    OcLoading,
     OcMenu,
     OcMenuItem,
     OcMenuItemRadio,
@@ -144,6 +149,25 @@ const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
 export class Workflows {
   readonly #agent = inject(AgentWorkflows);
   protected readonly agentDrafts = this.#agent.workflows;
+
+  /**
+   * Arriving from the finished setup chat ("View workflows", router state `{ fromAgent: true }`)
+   * shows a simulated 2s load while the agent's drafts are "published". Only that navigation
+   * counts: the flag is cleared from history afterwards, so reload and Back skip it.
+   */
+  protected readonly loading = signal(
+    !!(inject(Router).currentNavigation()?.extras.state as { fromAgent?: boolean } | undefined)?.fromAgent,
+  );
+
+  constructor() {
+    if (!this.loading()) return;
+    const timer = setTimeout(() => {
+      this.loading.set(false);
+      const { fromAgent, ...rest } = history.state ?? {};
+      history.replaceState(rest, '');
+    }, LOADING_MS);
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
 
   protected readonly views = WORKFLOW_VIEWS;
   protected readonly view = signal<WorkflowView>('all');

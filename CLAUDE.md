@@ -90,6 +90,8 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
   publishes one draft workflow per request type through `AgentWorkflows`
   (`src/app/data/agent-workflows.ts`, kept in localStorage); they're listed first, tagged Privacy
   Agent, and open `/setup/agent`. The setup chat then shows a "View workflows" card.
+  That card passes router state `{ fromAgent: true }`, and Workflows then shows `oc-loading` for
+  2s (`LOADING_MS`) before the list; the flag is cleared from history, so reload skips it.
 - `/chat`: Chat home, the Privacy Agent's start screen, opened by Chat in the main menu. Its layout
   follows the AI Governance "Corie" home (https://rod-aig-uat.vercel.app/rod/aig/ai-gov/corie/, right-hand content only):
   - greeting
