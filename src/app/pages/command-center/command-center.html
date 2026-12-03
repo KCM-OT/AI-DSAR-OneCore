@@ -19,16 +19,43 @@
 </app-page-header>
 
 <div class="body">
-  <!-- Stats -->
+  <!-- Stats: each card opens a Privacy Agent chat about its figure -->
   <section class="stats" aria-label="Summary">
-    @for (s of stats; track s.label) {
-      <oc-card>
+    @for (s of stats; track s.id) {
+      <oc-card class="kpi" (click)="openFromCard($event)">
         <oc-card-content>
-          <span class="stat-value">{{ s.value }}</span>
+          <span class="kpi-head">
+            <span class="stat-value">{{ s.value }}</span>
+            <oc-icon class="kpi-spark" name="ai-sparkles" aria-hidden="true" />
+          </span>
           <span class="stat-label">{{ s.label }}</span>
           <span class="stat-detail">{{ s.detail }}</span>
+          <button
+            oc-button
+            class="kpi-ask"
+            variant="accent"
+            size="sm"
+            [ocDialogTrigger]="kpiChat"
+            [attr.aria-label]="'Ask the Privacy Agent about ' + s.label"
+          >
+            <oc-icon slot="leading" name="ai-sparkles" />
+            Ask Privacy Agent
+          </button>
         </oc-card-content>
       </oc-card>
+
+      <ng-template #kpiChat>
+        <oc-dialog size="lg">
+          <oc-dialog-header>
+            <h2 ocDialogTitle class="kpi-title">
+              <oc-icon name="ai-sparkles" />
+              {{ s.label }} · {{ s.value }}
+            </h2>
+            <p ocDialogDescription>Privacy Agent · {{ s.detail }}</p>
+          </oc-dialog-header>
+          <app-kpi-chat [kpi]="s" />
+        </oc-dialog>
+      </ng-template>
     }
   </section>
 

@@ -19,6 +19,13 @@ import {
   OcDataGridCellDef,
   tableFeatures,
 } from '@onetrust/onecore/data-grid';
+import {
+  OcDialog,
+  OcDialogDescription,
+  OcDialogHeader,
+  OcDialogTitle,
+  OcDialogTrigger,
+} from '@onetrust/onecore/dialog';
 import { OcIcon } from '@onetrust/onecore/icon';
 import { OcProgress } from '@onetrust/onecore/progress';
 import { OcSeparator } from '@onetrust/onecore/separator';
@@ -42,6 +49,7 @@ import {
 } from '../../data/command-center';
 import { PageHeader } from '../../shell/page-header';
 import { DonutChart, type DonutSlice } from './donut-chart';
+import { KpiChat } from './kpi-chat';
 
 // One hue per request type, shared by the badges and the Request Types donut. This order (blue,
 // pink, yellow, purple) passes the dataviz colour-blind validator on a light surface; the Figma's
@@ -79,6 +87,7 @@ const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
     RouterLink,
     PageHeader,
     DonutChart,
+    KpiChat,
     OcAlert,
     OcAvatar,
     OcBadge,
@@ -91,6 +100,11 @@ const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
     OcCardFooter,
     OcDataGrid,
     OcDataGridCellDef,
+    OcDialog,
+    OcDialogTrigger,
+    OcDialogHeader,
+    OcDialogTitle,
+    OcDialogDescription,
     OcIcon,
     OcProgress,
     OcSeparator,
@@ -104,6 +118,13 @@ export class CommandCenter {
   protected readonly warning = SLA_WARNING;
   protected readonly showWarning = signal(true);
   protected readonly stats = STATS;
+
+  /** A click anywhere on a KPI card opens its chat, as its button does (mouse only; keyboard uses the button). */
+  protected openFromCard(event: MouseEvent): void {
+    const card = event.currentTarget as HTMLElement;
+    const button = card.querySelector<HTMLButtonElement>('.kpi-ask');
+    if (button && !button.contains(event.target as Node)) button.click();
+  }
 
   // ---- Request queue
   protected readonly filters = QUEUE_FILTERS;

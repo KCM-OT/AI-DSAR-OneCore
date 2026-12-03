@@ -60,13 +60,63 @@ dl {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--oc-spacing-4);
+}
+
+// AI-branded KPI cards: OneCore's accent gradient (the one on accent buttons) as a top strip,
+// over a faint accent wash. A click anywhere on the card opens the Privacy Agent chat.
+.kpi {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--oc-accent) 30%, var(--oc-border));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--oc-accent-highlight) 9%, var(--oc-card)),
+    var(--oc-card) 70%
+  );
+  transition:
+    box-shadow var(--oc-motion-duration-state) var(--oc-motion-easing-standard),
+    border-color var(--oc-motion-duration-state) var(--oc-motion-easing-standard);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(to right, var(--oc-accent), var(--oc-accent-highlight));
+  }
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--oc-accent);
+    box-shadow: var(--oc-shadow-raised);
+  }
 
   oc-card-content {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: var(--oc-spacing-1);
     padding-top: var(--oc-spacing-4);
   }
+}
+
+.kpi-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.kpi-spark {
+  color: var(--oc-accent-highlight);
+}
+
+.kpi {
+  cursor: pointer;
+}
+
+.kpi-ask {
+  margin-top: var(--oc-spacing-3);
 }
 
 .stat-value {
@@ -84,6 +134,16 @@ dl {
 .stat-detail {
   color: var(--oc-muted-foreground);
   font-size: var(--oc-font-size-xs);
+}
+
+.kpi-title {
+  display: flex;
+  align-items: center;
+  gap: var(--oc-spacing-2);
+
+  oc-icon {
+    color: var(--oc-accent-highlight);
+  }
 }
 
 .row {

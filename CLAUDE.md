@@ -121,7 +121,15 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
   (node 485:12624), using OneCore components only:
   - SLA warning: `oc-alert` (warning, dismissible) with a tertiary "View all" button beside it
     (the alert has no action slot)
-  - page header "Request Queue", then four stat `oc-card`s
+  - page header "Request Queue", then four KPI `oc-card`s branded as AI: OneCore's accent
+    gradient (`--oc-accent` → `--oc-accent-highlight`) as a top strip over a faint accent wash,
+    a sparkle icon, and an accent "Ask Privacy Agent" button. The button, or a click anywhere on
+    the card, opens an `oc-dialog` (lg) with a Privacy Agent chat (`kpi-chat.ts`, built from
+    `oc-assistant-*`). The agent streams an opening message stating the KPI and asking what to
+    do, then offers that KPI's actions as `oc-assistant-suggestion` chips (a chip with
+    `setPromptOnClick=false` does nothing by itself, so its click calls `onSend`). Replies are
+    scripted in `STATS[].chat` in `src/app/data/command-center.ts`; used chips drop out, and
+    other typed text gets a fallback reply.
   - Request Queue: an `oc-toggle-button-group` type filter over an `oc-data-grid` (`oc-avatar`,
     `oc-badge` for type and status, `oc-progress` for SLA)
   - Request Types, SLA Performance and Jurisdiction rows: `oc-progress` bars; Quick Actions are
