@@ -8,15 +8,39 @@ import {
   OcCard,
   OcCardContent,
   OcCardDescription,
-  OcCardFooter,
   OcCardHeader,
   OcCardTitle,
 } from '@onetrust/onecore/card';
 import {
   type ColumnDef,
+  columnFacetingFeature,
+  columnFilteringFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createFacetedRowModel,
+  createFacetedUniqueValues,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
+  globalFilteringFeature,
   injectTable,
+  ocDataGridSelection,
   OcDataGrid,
+  OcDataGridBulkBar,
   OcDataGridCellDef,
+  OcDataGridColumnMenu,
+  OcDataGridFooter,
+  OcDataGridNoResultsDef,
+  OcDataGridSearch,
+  OcDataGridToolbar,
+  ocFilterFnOneOf,
+  ocSelectColumn,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
   tableFeatures,
 } from '@onetrust/onecore/data-grid';
 import {
@@ -27,6 +51,7 @@ import {
   OcDialogTrigger,
 } from '@onetrust/onecore/dialog';
 import { OcIcon } from '@onetrust/onecore/icon';
+import { OcMenu, OcMenuItem, OcMenuTrigger } from '@onetrust/onecore/menu';
 import { OcProgress } from '@onetrust/onecore/progress';
 import { OcSeparator } from '@onetrust/onecore/separator';
 import {
@@ -35,7 +60,6 @@ import {
 } from '@onetrust/onecore/toggle-button-group';
 import {
   JURISDICTIONS,
-  OPEN_TOTAL,
   QUEUE,
   QUEUE_FILTERS,
   QUICK_ACTIONS,
@@ -67,16 +91,39 @@ const TYPE_FILL: Record<RequestType, string> = {
   Rectification: 'var(--oc-supportive-purple)',
 };
 
-const features = tableFeatures({});
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
+  globalFilteringFeature,
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { includesString: filterFn_includesString, oneOf: ocFilterFnOneOf },
+  columnFacetingFeature,
+  facetedRowModel: createFacetedRowModel(),
+  facetedUniqueValues: createFacetedUniqueValues(),
+  columnVisibilityFeature,
+  columnSizingFeature,
+  rowSelectionFeature,
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+});
+
+const select = { filterFn: 'oneOf', meta: { oc: { filter: 'select' } } } as const;
 
 const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
-  { id: 'requester', accessorKey: 'requester', header: 'Requester' },
-  { id: 'type', accessorKey: 'type', header: 'Type' },
-  { id: 'jurisdiction', accessorKey: 'jurisdiction', header: 'Jurisdiction' },
-  { id: 'received', accessorKey: 'received', header: 'Received' },
-  { id: 'sla', accessorKey: 'daysLeft', header: 'SLA' },
-  { id: 'status', accessorKey: 'status', header: 'Status' },
+  ocSelectColumn<typeof features, QueueRequest>(),
+  { id: 'id', accessorKey: 'id', header: 'ID', size: 104 },
+  { id: 'requester', accessorKey: 'requester', header: 'Requester', minSize: 200, size: 230, meta: { oc: { rowHeader: true } } },
+  { id: 'type', accessorKey: 'type', header: 'Type', size: 130, enableGlobalFilter: false },
+  { id: 'jurisdiction', accessorKey: 'jurisdiction', header: 'Jurisdiction', size: 130, enableGlobalFilter: false, ...select },
+  { id: 'received', accessorKey: 'receivedOn', header: 'Received', size: 120, sortFn: 'basic', enableGlobalFilter: false },
+  { id: 'sla', accessorKey: 'daysLeft', header: 'SLA', size: 110, sortFn: 'basic', enableGlobalFilter: false },
+  { id: 'status', accessorKey: 'status', header: 'Status', size: 130, enableGlobalFilter: false, ...select },
+  { id: 'assignee', accessorKey: 'assignee', header: 'Assignee', size: 160, ...select },
 ];
+
+const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
 
 // Command center (/command-center), from the DSR 2026 Figma frame "Privacy Rights"
 // (node 485:12624): SLA warning, four stats, the request queue beside request types, then SLA
@@ -97,15 +144,23 @@ const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
     OcCardTitle,
     OcCardDescription,
     OcCardContent,
-    OcCardFooter,
     OcDataGrid,
+    OcDataGridBulkBar,
     OcDataGridCellDef,
+    OcDataGridColumnMenu,
+    OcDataGridFooter,
+    OcDataGridNoResultsDef,
+    OcDataGridSearch,
+    OcDataGridToolbar,
     OcDialog,
     OcDialogTrigger,
     OcDialogHeader,
     OcDialogTitle,
     OcDialogDescription,
     OcIcon,
+    OcMenu,
+    OcMenuItem,
+    OcMenuTrigger,
     OcProgress,
     OcSeparator,
     OcToggleButtonGroup,
@@ -129,17 +184,48 @@ export class CommandCenter {
   // ---- Request queue
   protected readonly filters = QUEUE_FILTERS;
   protected readonly filter = signal<RequestType | 'all'>('all');
+  /** The queue, held here so bulk reassignment can change it. */
+  readonly #requests = signal<readonly QueueRequest[]>(QUEUE);
   protected readonly rows = computed(() => {
     const f = this.filter();
-    return f === 'all' ? [...QUEUE] : QUEUE.filter((r) => r.type === f);
+    const all = this.#requests();
+    return f === 'all' ? [...all] : all.filter((r) => r.type === f);
   });
   protected readonly queue = injectTable(() => ({
     features,
     columns: COLUMNS,
     data: this.rows(),
     getRowId: (row: QueueRequest) => row.id,
+    globalFilterFn: 'includesString',
+    initialState: {
+      // Most urgent first.
+      sorting: [{ id: 'sla', desc: false }],
+      pagination: { pageIndex: 0, pageSize: 10 },
+      columnVisibility: { assignee: false },
+    },
   }));
-  protected readonly openTotal = OPEN_TOTAL;
+  protected readonly selection = ocDataGridSelection(this.queue);
+  protected readonly assignees = ASSIGNEES;
+
+  /** Bulk action: assign the selected requests (or every matching one, after "Select all"). */
+  protected assign(person: string): void {
+    const sel = this.selection();
+    let ids: Set<string>;
+    if (sel.mode === 'rows') {
+      ids = new Set(sel.rowIds);
+    } else {
+      const excluded = new Set(sel.excludedRowIds);
+      ids = new Set(
+        this.queue
+          .getPrePaginatedRowModel()
+          .rows.map((r) => r.id)
+          .filter((id) => !excluded.has(id)),
+      );
+    }
+    this.#requests.update((all) => all.map((r) => (ids.has(r.id) ? { ...r, assignee: person } : r)));
+    this.queue.resetRowSelection();
+  }
+
   protected readonly typeColor = TYPE_COLOR;
 
   protected statusColor(r: QueueRequest): OcBadgeColor {

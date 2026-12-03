@@ -151,12 +151,8 @@ dl {
   gap: var(--oc-spacing-4);
   align-items: start;
 
-  &.wide-left {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-  }
-
-  &.wide-right {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  &.breakdowns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
   }
 }
 
@@ -165,16 +161,23 @@ dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .row.wide-left,
-  .row.wide-right {
+  .row.breakdowns {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 // ---- Request queue ---------------------------------------------------------------------------
 
-oc-toggle-button-group {
-  margin-bottom: var(--oc-spacing-3);
+.toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--oc-spacing-2);
+}
+
+.empty {
+  padding: var(--oc-spacing-4);
+  color: var(--oc-muted-foreground);
+  text-align: center;
 }
 
 .requester {
@@ -187,7 +190,7 @@ oc-toggle-button-group {
   display: inline-flex;
   flex-direction: column;
   gap: var(--oc-spacing-1);
-  width: 64px;
+  width: 72px;
   color: var(--oc-supportive-green);
   font-size: var(--oc-font-size-xs);
   font-weight: var(--oc-font-weight-emphasis);
@@ -195,10 +198,6 @@ oc-toggle-button-group {
   &.late {
     color: var(--oc-destructive);
   }
-}
-
-oc-card-footer {
-  justify-content: flex-start;
 }
 
 // ---- Breakdowns ------------------------------------------------------------------------------

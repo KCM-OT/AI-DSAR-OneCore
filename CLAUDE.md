@@ -130,10 +130,18 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     `setPromptOnClick=false` does nothing by itself, so its click calls `onSend`). Replies are
     scripted in `STATS[].chat` in `src/app/data/command-center.ts`; used chips drop out, and
     other typed text gets a fallback reply.
-  - Request Queue: an `oc-toggle-button-group` type filter over an `oc-data-grid` (`oc-avatar`,
-    `oc-badge` for type and status, `oc-progress` for SLA)
-  - Request Types, SLA Performance and Jurisdiction rows: `oc-progress` bars; Quick Actions are
-    secondary `oc-button`s
+  - Request Queue (full width, redesigned 2026-12-03 to the full OneCore data grid, like
+    Setup › Workflows): a toolbar with the type `oc-toggle-button-group` (it filters the data),
+    search and the column menu; a checkbox column with a bulk bar whose Assign menu reassigns
+    the selected rows (local only); sortable columns (ID, Requester as row header, Type,
+    Jurisdiction, Received, SLA, Status, and Assignee, hidden by default); header filters on
+    Jurisdiction, Status and Assignee; sorted by SLA, most urgent first; and the footer with
+    paging (10 a page). `QUEUE` holds all 47 open requests, matching the page's other counts.
+    The density switch was left out because the toolbar didn't fit on one line with it.
+    OneCore 1.0.1's grid logs "Deprecation warning: Use setContext()/setDisabled()/
+    setTooltip()" console warnings (Workflows does too); they come from the package.
+  - Below it: Request Types, SLA Performance, and Jurisdiction & Regulations with Quick Actions,
+    in one row. Their bars are `oc-progress`; Quick Actions are secondary `oc-button`s.
   - Request Types donut: OneCore has no chart, so it's a custom SVG (`donut-chart.ts`, Kevin
     approved it). Hover or focus a slice to show it in the centre. Type colours (Access blue,
     Erasure pink, Portability yellow, Rectification purple, from `--oc-supportive-*`) are shared

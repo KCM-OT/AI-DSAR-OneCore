@@ -59,24 +59,48 @@
     }
   </section>
 
-  <!-- Request queue and request types -->
-  <div class="row wide-left">
+  <!-- Request queue -->
+  <div class="queue">
     <oc-card>
       <oc-card-header>
         <oc-card-title><h2 id="queue-title">Request Queue</h2></oc-card-title>
       </oc-card-header>
       <oc-card-content>
-        <oc-toggle-button-group
-          aria-label="Filter by request type"
-          [value]="[filter()]"
-          (valueChange)="setFilter($event)"
-        >
-          @for (f of filters; track f.value) {
-            <button oc-toggle-button-group-item [value]="f.value">{{ f.label }} ({{ f.count }})</button>
-          }
-        </oc-toggle-button-group>
+        <oc-data-grid [table]="queue" aria-labelledby="queue-title" density="compact" [stickyHeader]="false">
+          <oc-data-grid-toolbar>
+            <oc-toggle-button-group
+              aria-label="Filter by request type"
+              [value]="[filter()]"
+              (valueChange)="setFilter($event)"
+            >
+              @for (f of filters; track f.value) {
+                <button oc-toggle-button-group-item [value]="f.value">{{ f.label }} ({{ f.count }})</button>
+              }
+            </oc-toggle-button-group>
+            <div slot="end" class="toolbar-end">
+              <oc-data-grid-search />
+              <oc-data-grid-column-menu />
+            </div>
+          </oc-data-grid-toolbar>
 
-        <oc-data-grid [table]="queue" aria-labelledby="queue-title" density="compact">
+          <oc-data-grid-bulk-bar>
+            <button oc-button variant="secondary" size="sm" [ocMenuTrigger]="assignMenu">
+              <oc-icon slot="leading" name="user" />
+              Assign
+              <oc-icon slot="trailing" name="chevron-down" />
+            </button>
+            <ng-template #assignMenu>
+              <oc-menu>
+                @for (p of assignees; track p) {
+                  <button oc-menu-item (click)="assign(p)">{{ p }}</button>
+                }
+              </oc-menu>
+            </ng-template>
+          </oc-data-grid-bulk-bar>
+
+          <ng-template ocDataGridCellDef="id" [table]="queue" let-row="row">
+            <a [routerLink]="['/requests', row.original.id.split('-')[1]]">{{ row.original.id }}</a>
+          </ng-template>
           <ng-template ocDataGridCellDef="requester" [table]="queue" let-row="row">
             <span class="requester">
               <oc-avatar size="sm" [initials]="row.original.initial" [showTooltip]="false" />
@@ -86,6 +110,9 @@
           <ng-template ocDataGridCellDef="type" [table]="queue" let-row="row">
             <oc-badge size="sm" [color]="typeColor[row.original.type]">{{ row.original.type }}</oc-badge>
           </ng-template>
+          <ng-template ocDataGridCellDef="received" [table]="queue" let-row="row">
+            {{ row.original.received }}
+          </ng-template>
           <ng-template ocDataGridCellDef="sla" [table]="queue" let-row="row">
             <span class="sla" [class.late]="row.original.daysLeft <= 5">
               <oc-progress
@@ -94,19 +121,26 @@
                 [variant]="row.original.daysLeft <= 5 ? 'error' : 'success'"
                 [label]="row.original.daysLeft + ' days left of the SLA'"
               />
-              {{ row.original.daysLeft }}d
+              {{ row.original.daysLeft }}d left
             </span>
           </ng-template>
           <ng-template ocDataGridCellDef="status" [table]="queue" let-row="row">
             <oc-badge size="sm" [color]="statusColor(row.original)">{{ row.original.status }}</oc-badge>
           </ng-template>
+
+          <ng-template ocDataGridNoResultsDef>
+            <p class="empty">No requests match. Try another type, filter or search.</p>
+          </ng-template>
+
+          <oc-data-grid-footer [pageSizes]="[10, 25, 50]" />
         </oc-data-grid>
       </oc-card-content>
-      <oc-card-footer>
-        <span class="muted">Showing {{ rows().length }} of {{ openTotal }} open requests</span>
-      </oc-card-footer>
     </oc-card>
 
+  </div>
+
+  <!-- Request types, SLA performance and jurisdictions -->
+  <div class="row breakdowns">
     <oc-card>
       <oc-card-header>
         <oc-card-title><h2>Request Types</h2></oc-card-title>
@@ -127,10 +161,6 @@
         </ul>
       </oc-card-content>
     </oc-card>
-  </div>
-
-  <!-- SLA performance and jurisdictions -->
-  <div class="row wide-right">
     <oc-card>
       <oc-card-header>
         <oc-card-title><h2>SLA Performance</h2></oc-card-title>
