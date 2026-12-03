@@ -1,108 +1,86 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { OcAlert } from '@onetrust/onecore/alert';
+import { OcAvatar } from '@onetrust/onecore/avatar';
 import { OcBadge, type OcBadgeColor } from '@onetrust/onecore/badge';
 import { OcButton } from '@onetrust/onecore/button';
 import {
   OcCard,
   OcCardContent,
   OcCardDescription,
+  OcCardFooter,
   OcCardHeader,
   OcCardTitle,
 } from '@onetrust/onecore/card';
 import {
   type ColumnDef,
-  createSortedRowModel,
   injectTable,
   OcDataGrid,
   OcDataGridCellDef,
-  rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_basic,
   tableFeatures,
 } from '@onetrust/onecore/data-grid';
 import { OcIcon } from '@onetrust/onecore/icon';
-import { OcMenu, OcMenuItemRadio, OcMenuRadioGroup, OcMenuTrigger } from '@onetrust/onecore/menu';
-import { OcStatus, type OcStatusIntent } from '@onetrust/onecore/status';
+import { OcProgress } from '@onetrust/onecore/progress';
+import { OcSeparator } from '@onetrust/onecore/separator';
 import {
   OcToggleButtonGroup,
   OcToggleButtonGroupItem,
 } from '@onetrust/onecore/toggle-button-group';
 import {
-  ACTIVITY,
-  ATTENTION_KINDS,
-  type AttentionKind,
-  BY_JURISDICTION,
-  BY_SOURCE,
-  DATE_RANGES,
-  DEADLINE_BUCKETS,
-  type DeadlineStatus,
-  type FilterOption,
   JURISDICTIONS,
-  KPIS,
-  MONTHLY_VOLUME,
-  MY_WORK,
-  NEEDS_ATTENTION,
-  ORGANIZATIONS,
-  PIPELINE,
+  OPEN_TOTAL,
+  QUEUE,
+  QUEUE_FILTERS,
+  QUICK_ACTIONS,
+  type QueueRequest,
+  type RequestStatus,
+  type RequestType,
   REQUEST_TYPES,
-  SAVED_VIEWS,
-  SETUP_HEALTH,
-  type SetupState,
-  TEAM_LOAD,
-  type WorkItem,
+  SLA_PERFORMANCE,
+  SLA_WARNING,
+  STATS,
 } from '../../data/command-center';
 import { PageHeader } from '../../shell/page-header';
-import { type BarListItem, BarList } from './bar-list';
-import { TYPE_COLORS, VolumeChart } from './volume-chart';
+import { DonutChart, type DonutSlice } from './donut-chart';
 
-const ATTENTION_COLOR: Record<AttentionKind, OcBadgeColor> = {
-  overdue: 'destructive',
-  'due-soon': 'warning',
-  unassigned: 'neutral',
-  approval: 'info',
-  duplicate: 'purple',
-  integration: 'destructive',
+// One hue per request type, shared by the badges and the Request Types donut. This order (blue,
+// pink, yellow, purple) passes the dataviz colour-blind validator on a light surface; the Figma's
+// own hues did not. Keep it.
+const TYPE_COLOR: Record<RequestType, OcBadgeColor> = {
+  Access: 'blue',
+  Erasure: 'pink',
+  Portability: 'amber',
+  Rectification: 'purple',
+};
+const TYPE_FILL: Record<RequestType, string> = {
+  Access: 'var(--oc-supportive-blue)',
+  Erasure: 'var(--oc-supportive-pink)',
+  Portability: 'var(--oc-supportive-yellow)',
+  Rectification: 'var(--oc-supportive-purple)',
 };
 
-// Deadline buckets use status colours, always alongside their text label.
-const DEADLINE_COLOR: Record<DeadlineStatus, string> = {
-  critical: 'var(--oc-destructive)',
-  warning: 'var(--oc-supportive-orange)',
-  neutral: 'var(--oc-supportive-grey)',
-};
+const features = tableFeatures({});
 
-const SETUP_INTENT: Record<SetupState, { intent: OcStatusIntent; label: string }> = {
-  ok: { intent: 'success', label: 'Healthy' },
-  warning: { intent: 'warning', label: 'Needs attention' },
-  error: { intent: 'error', label: 'Failing' },
-};
-
-const features = tableFeatures({
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
-});
-
-const WORK_COLUMNS: ColumnDef<typeof features, WorkItem, any>[] = [
-  { id: 'id', accessorKey: 'id', header: 'ID' },
-  { id: 'item', accessorKey: 'item', header: 'Item' },
-  { id: 'title', accessorKey: 'title', header: 'Data subject or subtask' },
+const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
+  { id: 'requester', accessorKey: 'requester', header: 'Requester' },
   { id: 'type', accessorKey: 'type', header: 'Type' },
   { id: 'jurisdiction', accessorKey: 'jurisdiction', header: 'Jurisdiction' },
-  { id: 'stage', accessorKey: 'stage', header: 'Stage' },
-  { id: 'due', accessorKey: 'dueIn', header: 'Due', sortFn: 'basic' },
+  { id: 'received', accessorKey: 'received', header: 'Received' },
+  { id: 'sla', accessorKey: 'daysLeft', header: 'SLA' },
+  { id: 'status', accessorKey: 'status', header: 'Status' },
 ];
 
-// Command center (/command-center): the privacy leader's home. Top: global filters and the health
-// snapshot. Middle: what needs action (left) and volume (right). Bottom: pipeline and deadlines,
-// my work and team load, program setup health, activity and saved views.
+// Command center (/command-center), from the DSR 2026 Figma frame "Privacy Rights"
+// (node 485:12624): SLA warning, four stats, the request queue beside request types, then SLA
+// performance beside jurisdictions and quick actions.
 @Component({
   selector: 'app-command-center',
   imports: [
     RouterLink,
     PageHeader,
-    BarList,
-    VolumeChart,
+    DonutChart,
+    OcAlert,
+    OcAvatar,
     OcBadge,
     OcButton,
     OcCard,
@@ -110,14 +88,12 @@ const WORK_COLUMNS: ColumnDef<typeof features, WorkItem, any>[] = [
     OcCardTitle,
     OcCardDescription,
     OcCardContent,
+    OcCardFooter,
     OcDataGrid,
     OcDataGridCellDef,
     OcIcon,
-    OcMenu,
-    OcMenuTrigger,
-    OcMenuRadioGroup,
-    OcMenuItemRadio,
-    OcStatus,
+    OcProgress,
+    OcSeparator,
     OcToggleButtonGroup,
     OcToggleButtonGroupItem,
   ],
@@ -125,76 +101,48 @@ const WORK_COLUMNS: ColumnDef<typeof features, WorkItem, any>[] = [
   styleUrl: './command-center.scss',
 })
 export class CommandCenter {
-  // ---- Global filters (the prototype's figures don't change with them).
-  protected readonly filters = [
-    { id: 'range', icon: 'calendar-days', options: DATE_RANGES, value: signal('30d') },
-    { id: 'org', icon: 'buildings', options: ORGANIZATIONS, value: signal('all') },
-    { id: 'type', icon: 'ticket', options: REQUEST_TYPES, value: signal('all') },
-    { id: 'jurisdiction', icon: 'earth-americas', options: JURISDICTIONS, value: signal('all') },
-  ] as const;
+  protected readonly warning = SLA_WARNING;
+  protected readonly showWarning = signal(true);
+  protected readonly stats = STATS;
 
-  protected labelOf(options: readonly FilterOption[], value: string): string {
-    return options.find((o) => o.value === value)?.label ?? '';
+  // ---- Request queue
+  protected readonly filters = QUEUE_FILTERS;
+  protected readonly filter = signal<RequestType | 'all'>('all');
+  protected readonly rows = computed(() => {
+    const f = this.filter();
+    return f === 'all' ? [...QUEUE] : QUEUE.filter((r) => r.type === f);
+  });
+  protected readonly queue = injectTable(() => ({
+    features,
+    columns: COLUMNS,
+    data: this.rows(),
+    getRowId: (row: QueueRequest) => row.id,
+  }));
+  protected readonly openTotal = OPEN_TOTAL;
+  protected readonly typeColor = TYPE_COLOR;
+
+  protected statusColor(r: QueueRequest): OcBadgeColor {
+    const byStatus: Record<RequestStatus, OcBadgeColor> = {
+      New: 'purple',
+      'In Progress': 'info',
+      // The Figma shows the last day in red and earlier urgent requests in amber.
+      Urgent: r.daysLeft <= 1 ? 'destructive' : 'warning',
+    };
+    return byStatus[r.status];
   }
 
-  // ---- 1. Health snapshot
-  protected readonly kpis = KPIS;
+  protected setFilter(value: readonly unknown[]): void {
+    if (value[0]) this.filter.set(value[0] as RequestType | 'all');
+  }
 
-  // ---- 2. Needs attention
-  protected readonly attentionKinds = ATTENTION_KINDS;
-  protected readonly attentionColor = ATTENTION_COLOR;
-  protected readonly attentionFilter = signal<AttentionKind | 'all'>('all');
-  protected readonly attention = computed(() => {
-    const f = this.attentionFilter();
-    return f === 'all' ? NEEDS_ATTENTION : NEEDS_ATTENTION.filter((a) => a.kind === f);
-  });
-  protected readonly attentionCounts = computed(() => {
-    const counts = new Map<AttentionKind, number>();
-    for (const a of NEEDS_ATTENTION) counts.set(a.kind, (counts.get(a.kind) ?? 0) + 1);
-    return [...counts.entries()].map(([kind, count]) => ({ kind, count }));
-  });
-  protected readonly attentionTotal = NEEDS_ATTENTION.length;
-
-  // ---- 3. Volume and mix
-  protected readonly monthly = MONTHLY_VOLUME;
-  protected readonly mix = signal<'jurisdiction' | 'source'>('jurisdiction');
-  protected readonly mixItems = computed<readonly BarListItem[]>(() =>
-    this.mix() === 'jurisdiction' ? BY_JURISDICTION : BY_SOURCE,
-  );
-  protected readonly typeShare = computed(() => {
-    const latest = MONTHLY_VOLUME[MONTHLY_VOLUME.length - 1].counts;
-    const total = Object.values(latest).reduce((a, b) => a + b, 0);
-    return (Object.keys(latest) as (keyof typeof latest)[]).map((t) => ({
-      type: t,
-      pct: Math.round((latest[t] / total) * 100),
-      color: TYPE_COLORS[t],
-    }));
-  });
-
-  // ---- 4. Pipeline and deadlines
-  protected readonly pipeline = PIPELINE;
-  protected readonly deadlines: readonly BarListItem[] = DEADLINE_BUCKETS.map((b) => ({
-    label: b.label,
-    value: b.value,
-    color: DEADLINE_COLOR[b.status],
-    note: b.status === 'critical' ? 'Critical' : b.status === 'warning' ? 'Warning' : undefined,
+  // ---- Breakdowns
+  protected readonly requestTypes = REQUEST_TYPES.map((t) => ({ ...t, color: TYPE_FILL[t.type] }));
+  protected readonly typeSlices: readonly DonutSlice[] = this.requestTypes.map((t) => ({
+    label: t.label,
+    value: t.count,
+    color: t.color,
   }));
-
-  // ---- 5. My work and team load
-  protected readonly work = injectTable(() => ({
-    features,
-    columns: WORK_COLUMNS,
-    data: MY_WORK as WorkItem[],
-    getRowId: (row: WorkItem) => row.id + row.title,
-  }));
-  protected readonly typeColors = TYPE_COLORS;
-  protected readonly teamLoad = TEAM_LOAD;
-
-  // ---- 6. Program setup health
-  protected readonly setupHealth = SETUP_HEALTH;
-  protected readonly setupIntent = SETUP_INTENT;
-
-  // ---- 7. Activity and shortcuts
-  protected readonly activity = ACTIVITY;
-  protected readonly savedViews = SAVED_VIEWS;
+  protected readonly sla = SLA_PERFORMANCE;
+  protected readonly jurisdictions = JURISDICTIONS;
+  protected readonly quickActions = QUICK_ACTIONS;
 }

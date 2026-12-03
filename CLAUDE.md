@@ -117,18 +117,25 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
 
   Chats live in `src/app/data/chats.ts`. Rows open `/chats/<id>` (a placeholder); the pinned
   setup chat opens `/setup/agent`.
-- `/command-center`: the privacy leader's home, laid out from Kevin's research-based spec:
-  - global filters (date range, organization, request type, jurisdiction)
-  - KPI health snapshot
-  - Needs attention queue (with filter chips) beside Requests over time, a stacked monthly
-    chart with a jurisdiction/source breakdown
-  - pipeline, deadlines and team workload
-  - an "Assigned to me" `oc-data-grid`
-  - setup health, recent activity and saved views
+- `/command-center`: rebuilt on 2026-12-03 from the DSR 2026 Figma frame "Privacy Rights"
+  (node 485:12624), using OneCore components only:
+  - SLA warning: `oc-alert` (warning, dismissible) with a tertiary "View all" button beside it
+    (the alert has no action slot)
+  - page header "Request Queue", then four stat `oc-card`s
+  - Request Queue: an `oc-toggle-button-group` type filter over an `oc-data-grid` (`oc-avatar`,
+    `oc-badge` for type and status, `oc-progress` for SLA)
+  - Request Types, SLA Performance and Jurisdiction rows: `oc-progress` bars; Quick Actions are
+    secondary `oc-button`s
+  - Request Types donut: OneCore has no chart, so it's a custom SVG (`donut-chart.ts`, Kevin
+    approved it). Hover or focus a slice to show it in the centre. Type colours (Access blue,
+    Erasure pink, Portability yellow, Rectification purple, from `--oc-supportive-*`) are shared
+    with the type badges. That order passed the dataviz colour-blind validator; the Figma's own
+    hues failed it. Keep it.
+  - Not matched in OneCore, so left out: the coloured strips on the stat cards, per-type bar
+    colours (`oc-progress` only has intent variants), the two-segment on-time/overdue bar, and
+    the tinted Quick Action buttons.
 
-  The data is in `src/app/data/command-center.ts`. The filters change only their labels.
-  Request-type chart colours are fixed (Access blue, Deletion pink, Opt-out yellow, Correction
-  purple, from `--oc-supportive-*`). That order passed the dataviz colour-blind validator; keep it.
+  The data is in `src/app/data/command-center.ts`.
 
 Not built yet: `/setup/flow`, `/intake`, `/requests/4207` (+ `/subtask`,
 `/redaction`), `/report` (page images are in `public/report-pages/`). The v0 `/dashboard` is now `/command-center`.
