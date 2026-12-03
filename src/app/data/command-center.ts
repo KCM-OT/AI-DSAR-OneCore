@@ -200,7 +200,8 @@ export const QUEUE_FILTERS: readonly { value: RequestType | 'all'; label: string
 
 // All 47 open requests, oldest first. The counts match the rest of the page: 21 access, 13
 // erasure, 7 portability, 6 rectification; 29 GDPR, 11 CCPA, 4 PIPEDA, 3 other (LGPD, VCDPA);
-// 12 due within 5 days. The five rows from the Figma keep their values.
+// 12 due within 5 days. The five rows from the Figma keep their values. "Today" is May 14; SLA
+// windows are 30 days (GDPR, PIPEDA), 45 (CCPA, VCDPA) and 15 (LGPD).
 export const QUEUE: readonly QueueRequest[] = [
   { id: 'DSR-4170', requester: 'emma.lopez@icloud.com', initial: 'E', type: 'Erasure', jurisdiction: 'CCPA', received: 'Apr 2', receivedOn: '2026-04-02', daysLeft: 3, slaUsed: 93, status: 'Urgent', assignee: 'Amara Reyes' },
   { id: 'DSR-4171', requester: 'ava.patel@work.io', initial: 'A', type: 'Rectification', jurisdiction: 'VCDPA', received: 'Apr 3', receivedOn: '2026-04-03', daysLeft: 4, slaUsed: 91, status: 'Urgent', assignee: 'Daniel Kim' },
@@ -209,7 +210,7 @@ export const QUEUE: readonly QueueRequest[] = [
   { id: 'DSR-4174', requester: 'rosa.l@outlook.com', initial: 'R', type: 'Erasure', jurisdiction: 'CCPA', received: 'Apr 9', receivedOn: '2026-04-09', daysLeft: 10, slaUsed: 78, status: 'In Progress', assignee: 'Hannah Cole' },
   { id: 'DSR-4175', requester: 'ines.c@gmail.com', initial: 'I', type: 'Access', jurisdiction: 'CCPA', received: 'Apr 10', receivedOn: '2026-04-10', daysLeft: 11, slaUsed: 76, status: 'In Progress', assignee: 'Amara Reyes' },
   { id: 'DSR-4176', requester: 'aisha.b@icloud.com', initial: 'A', type: 'Rectification', jurisdiction: 'CCPA', received: 'Apr 13', receivedOn: '2026-04-13', daysLeft: 14, slaUsed: 69, status: 'In Progress', assignee: 'Daniel Kim' },
-  { id: 'DSR-4177', requester: 'olivia.martin@work.io', initial: 'O', type: 'Access', jurisdiction: 'LGPD', received: 'Apr 16', receivedOn: '2026-04-16', daysLeft: 2, slaUsed: 93, status: 'Urgent', assignee: 'Priya Nair' },
+  { id: 'DSR-4177', requester: 'olivia.martin@work.io', initial: 'O', type: 'Access', jurisdiction: 'LGPD', received: 'May 1', receivedOn: '2026-05-01', daysLeft: 2, slaUsed: 87, status: 'Urgent', assignee: 'Priya Nair' },
   { id: 'DSR-4178', requester: 'noah.k@icloud.com', initial: 'N', type: 'Access', jurisdiction: 'GDPR', received: 'Apr 16', receivedOn: '2026-04-16', daysLeft: 2, slaUsed: 93, status: 'Urgent', assignee: 'Tomás Ruiz' },
   { id: 'DSR-4179', requester: 'maya.c@outlook.com', initial: 'M', type: 'Access', jurisdiction: 'CCPA', received: 'Apr 17', receivedOn: '2026-04-17', daysLeft: 18, slaUsed: 60, status: 'In Progress', assignee: 'Hannah Cole' },
   { id: 'DSR-4180', requester: 'liam.chen@work.io', initial: 'L', type: 'Rectification', jurisdiction: 'GDPR', received: 'Apr 18', receivedOn: '2026-04-18', daysLeft: 4, slaUsed: 87, status: 'Urgent', assignee: 'Amara Reyes' },
@@ -217,7 +218,7 @@ export const QUEUE: readonly QueueRequest[] = [
   { id: 'DSR-4182', requester: 'carlos.r@outlook.com', initial: 'C', type: 'Erasure', jurisdiction: 'CCPA', received: 'Apr 18', receivedOn: '2026-04-18', daysLeft: 19, slaUsed: 58, status: 'In Progress', assignee: 'Priya Nair' },
   { id: 'DSR-4183', requester: 'ethan.b@mail.de', initial: 'E', type: 'Access', jurisdiction: 'GDPR', received: 'Apr 19', receivedOn: '2026-04-19', daysLeft: 5, slaUsed: 83, status: 'Urgent', assignee: 'Tomás Ruiz' },
   { id: 'DSR-4184', requester: 'mia.fischer@yahoo.com', initial: 'M', type: 'Access', jurisdiction: 'GDPR', received: 'Apr 19', receivedOn: '2026-04-19', daysLeft: 5, slaUsed: 83, status: 'Urgent', assignee: 'Hannah Cole' },
-  { id: 'DSR-4185', requester: 'mateo.g@icloud.com', initial: 'M', type: 'Portability', jurisdiction: 'LGPD', received: 'Apr 19', receivedOn: '2026-04-19', daysLeft: 5, slaUsed: 83, status: 'Urgent', assignee: 'Amara Reyes' },
+  { id: 'DSR-4185', requester: 'mateo.g@icloud.com', initial: 'M', type: 'Portability', jurisdiction: 'LGPD', received: 'May 4', receivedOn: '2026-05-04', daysLeft: 5, slaUsed: 67, status: 'Urgent', assignee: 'Amara Reyes' },
   { id: 'DSR-4186', requester: 'yuki.t@work.io', initial: 'Y', type: 'Portability', jurisdiction: 'CCPA', received: 'Apr 19', receivedOn: '2026-04-19', daysLeft: 20, slaUsed: 56, status: 'In Progress', assignee: 'Daniel Kim' },
   { id: 'DSR-4187', requester: 'ravi.k@yahoo.com', initial: 'R', type: 'Erasure', jurisdiction: 'GDPR', received: 'Apr 20', receivedOn: '2026-04-20', daysLeft: 6, slaUsed: 80, status: 'In Progress', assignee: 'Priya Nair' },
   { id: 'DSR-4188', requester: 'zoe.walsh@gmail.com', initial: 'Z', type: 'Access', jurisdiction: 'GDPR', received: 'Apr 22', receivedOn: '2026-04-22', daysLeft: 8, slaUsed: 73, status: 'In Progress', assignee: 'Tomás Ruiz' },
