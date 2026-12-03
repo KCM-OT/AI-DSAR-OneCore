@@ -59,6 +59,87 @@
     }
   </section>
 
+  <!-- Request types, SLA performance and jurisdictions -->
+  <div class="row breakdowns">
+    <oc-card>
+      <oc-card-header>
+        <oc-card-title><h2>Request Types</h2></oc-card-title>
+        <oc-card-description>Open requests by category</oc-card-description>
+      </oc-card-header>
+      <oc-card-content>
+        <app-donut-chart class="donut" [slices]="typeSlices" unit="requests" />
+        <ul class="shares">
+          @for (t of requestTypes; track t.label) {
+            <li>
+              <span class="share-head">
+                <span><span class="swatch" [style.background]="t.color"></span>{{ t.label }}</span>
+                <strong>{{ t.count }}</strong>
+              </span>
+              <oc-progress size="sm" [value]="t.pct" [label]="t.label + ' share of open requests'" />
+            </li>
+          }
+        </ul>
+      </oc-card-content>
+    </oc-card>
+    <oc-card>
+      <oc-card-header>
+        <oc-card-title><h2>SLA Performance</h2></oc-card-title>
+        <oc-card-description>This month · {{ sla.completed }} completed</oc-card-description>
+      </oc-card-header>
+      <oc-card-content>
+        <p class="on-time"><strong>{{ sla.onTimePct }}%</strong> on-time</p>
+        <oc-progress variant="success" [value]="sla.onTimePct" label="Requests completed on time" />
+        <p class="split">
+          <span class="good">{{ sla.onTime }} on-time</span>
+          <span class="bad">{{ sla.overdue }} overdue</span>
+        </p>
+        <hr oc-separator />
+        <h3>Avg response by type</h3>
+        <dl class="avg">
+          @for (a of sla.avgByType; track a.label) {
+            <div><dt>{{ a.label }}</dt><dd>{{ a.value }}</dd></div>
+          }
+        </dl>
+      </oc-card-content>
+    </oc-card>
+
+    <oc-card class="jurisdiction">
+      <oc-card-header>
+        <oc-card-title><h2>Jurisdiction &amp; Regulations</h2></oc-card-title>
+        <oc-card-description>Open requests by governing regulation</oc-card-description>
+      </oc-card-header>
+      <oc-card-content class="split-content">
+        <ul class="shares">
+          @for (j of jurisdictions; track j.label) {
+            <li>
+              <span class="share-head"><span>{{ j.label }}</span></span>
+              <span class="muted">{{ j.pct }}% · {{ j.count }} requests</span>
+              <oc-progress size="sm" [value]="j.pct" [label]="j.label + ' share of open requests'" />
+            </li>
+          }
+        </ul>
+        <div oc-separator orientation="vertical"></div>
+        <div class="actions">
+          <h3>Quick Actions</h3>
+          @for (a of quickActions; track a) {
+            <button oc-button variant="secondary" size="sm">{{ a }}</button>
+          }
+        </div>
+      </oc-card-content>
+    </oc-card>
+
+    <!-- Platform pulse: full width, under the three breakdown cards -->
+    <oc-card class="pulse">
+      <oc-card-header>
+        <oc-card-title><h2>Platform pulse</h2></oc-card-title>
+        <oc-card-description>Live activity as requests arrive from data subjects, move through each stage and are delivered</oc-card-description>
+      </oc-card-header>
+      <oc-card-content>
+        <app-platform-pulse [colors]="typeFill" [mix]="requestTypes" />
+      </oc-card-content>
+    </oc-card>
+  </div>
+
   <!-- Request queue -->
   <div class="queue">
     <oc-card>
@@ -137,75 +218,5 @@
       </oc-card-content>
     </oc-card>
 
-  </div>
-
-  <!-- Request types, SLA performance and jurisdictions -->
-  <div class="row breakdowns">
-    <oc-card>
-      <oc-card-header>
-        <oc-card-title><h2>Request Types</h2></oc-card-title>
-        <oc-card-description>Open requests by category</oc-card-description>
-      </oc-card-header>
-      <oc-card-content>
-        <app-donut-chart class="donut" [slices]="typeSlices" unit="requests" />
-        <ul class="shares">
-          @for (t of requestTypes; track t.label) {
-            <li>
-              <span class="share-head">
-                <span><span class="swatch" [style.background]="t.color"></span>{{ t.label }}</span>
-                <strong>{{ t.count }}</strong>
-              </span>
-              <oc-progress size="sm" [value]="t.pct" [label]="t.label + ' share of open requests'" />
-            </li>
-          }
-        </ul>
-      </oc-card-content>
-    </oc-card>
-    <oc-card>
-      <oc-card-header>
-        <oc-card-title><h2>SLA Performance</h2></oc-card-title>
-        <oc-card-description>This month · {{ sla.completed }} completed</oc-card-description>
-      </oc-card-header>
-      <oc-card-content>
-        <p class="on-time"><strong>{{ sla.onTimePct }}%</strong> on-time</p>
-        <oc-progress variant="success" [value]="sla.onTimePct" label="Requests completed on time" />
-        <p class="split">
-          <span class="good">{{ sla.onTime }} on-time</span>
-          <span class="bad">{{ sla.overdue }} overdue</span>
-        </p>
-        <hr oc-separator />
-        <h3>Avg response by type</h3>
-        <dl class="avg">
-          @for (a of sla.avgByType; track a.label) {
-            <div><dt>{{ a.label }}</dt><dd>{{ a.value }}</dd></div>
-          }
-        </dl>
-      </oc-card-content>
-    </oc-card>
-
-    <oc-card>
-      <oc-card-header>
-        <oc-card-title><h2>Jurisdiction &amp; Regulations</h2></oc-card-title>
-        <oc-card-description>Open requests by governing regulation</oc-card-description>
-      </oc-card-header>
-      <oc-card-content class="split-content">
-        <ul class="shares">
-          @for (j of jurisdictions; track j.label) {
-            <li>
-              <span class="share-head"><span>{{ j.label }}</span></span>
-              <span class="muted">{{ j.pct }}% · {{ j.count }} requests</span>
-              <oc-progress size="sm" [value]="j.pct" [label]="j.label + ' share of open requests'" />
-            </li>
-          }
-        </ul>
-        <div oc-separator orientation="vertical"></div>
-        <div class="actions">
-          <h3>Quick Actions</h3>
-          @for (a of quickActions; track a) {
-            <button oc-button variant="secondary" size="sm">{{ a }}</button>
-          }
-        </div>
-      </oc-card-content>
-    </oc-card>
   </div>
 </div>

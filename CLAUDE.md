@@ -130,7 +130,7 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     `setPromptOnClick=false` does nothing by itself, so its click calls `onSend`). Replies are
     scripted in `STATS[].chat` in `src/app/data/command-center.ts`; used chips drop out, and
     other typed text gets a fallback reply.
-  - Request Queue (full width, redesigned 2026-12-03 to the full OneCore data grid, like
+  - Request Queue (full width, at the bottom of the page since 2026-12-03; redesigned 2026-12-03 to the full OneCore data grid, like
     Setup › Workflows): a toolbar with the type `oc-toggle-button-group` (it filters the data),
     search and the column menu; a checkbox column with a bulk bar whose Assign menu reassigns
     the selected rows (local only); sortable columns (ID, Requester as row header, Type,
@@ -140,8 +140,21 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     The density switch was left out because the toolbar didn't fit on one line with it.
     OneCore 1.0.1's grid logs "Deprecation warning: Use setContext()/setDisabled()/
     setTooltip()" console warnings (Workflows does too); they come from the package.
-  - Below it: Request Types, SLA Performance, and Jurisdiction & Regulations with Quick Actions,
-    in one row. Their bars are `oc-progress`; Quick Actions are secondary `oc-button`s.
+  - Between the KPI cards and the queue: Request Types, SLA Performance, and Jurisdiction &
+    Regulations with Quick Actions, in one row and stretched to the same height. They share the
+    KPI cards' 4-column grid (Jurisdiction spans columns 3–4; 20px gutters across and down), and
+    Jurisdiction's divider sits on the column 3/4 gutter so Quick Actions lines up with the 4th KPI. Their bars are
+    `oc-progress`; Quick Actions are secondary `oc-button`s.
+  - Platform pulse (`platform-pulse.ts`, added 2026-12-03): a full-width card under those three,
+    as wide as the queue. A simulated live view, drawn
+    in SVG with a `requestAnimationFrame` loop: requests (dots in the request-type colours)
+    arrive from the intake channels (web forms, Privacy Agent, email, intake API), pass the
+    stages (each pings and counts up) and go out by secure portal or email; about 30% wait at
+    Verify identity, the stage marked slower than usual. The card is split 70/30: the flow on
+    the left, and on the right the latest five events with an events-per-minute count (the
+    heartbeat line was removed on 2026-12-03). Below 900px they stack. It has
+    a Pause/Resume button (OneCore has no play icon) and starts paused under reduced motion. The
+    channels, stages and outputs are `PULSE_*` in `src/app/data/command-center.ts`.
   - Request Types donut: OneCore has no chart, so it's a custom SVG (`donut-chart.ts`, Kevin
     approved it). Hover or focus a slice to show it in the centre. Type colours (Access blue,
     Erasure pink, Portability yellow, Rectification purple, from `--oc-supportive-*`) are shared

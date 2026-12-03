@@ -56,10 +56,12 @@ dl {
   padding: var(--oc-spacing-5);
 }
 
+// The KPI cards and the breakdown cards share one 4-column grid: the same columns, and a gutter
+// equal to the gap between rows (.body), so every card edge lines up across and down.
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--oc-spacing-4);
+  gap: var(--oc-spacing-5);
 }
 
 // AI-branded KPI cards: OneCore's accent gradient (the one on accent buttons) as a top strip,
@@ -152,7 +154,20 @@ dl {
   align-items: start;
 
   &.breakdowns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--oc-spacing-5);
+
+    // The three breakdown cards share one height; Jurisdiction spans columns 3–4, and the pulse
+    // card spans the full width below them.
+    align-items: stretch;
+
+    .jurisdiction {
+      grid-column: span 2;
+    }
+
+    .pulse {
+      grid-column: 1 / -1;
+    }
   }
 }
 
@@ -162,7 +177,7 @@ dl {
   }
 
   .row.breakdowns {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -290,10 +305,12 @@ hr[oc-separator] {
   }
 }
 
+// Jurisdiction spans two grid columns: its divider sits on the gutter between them, and the gap
+// (half a gutter plus the card padding) starts Quick Actions where the KPI card above starts its text.
 .split-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--oc-spacing-5);
+  gap: calc(var(--oc-spacing-5) / 2 + var(--oc-spacing-6));
 }
 
 .actions {

@@ -284,3 +284,45 @@ export const QUICK_ACTIONS: readonly string[] = [
   'Request Extension',
   'Generate Response',
 ];
+
+// ---- Platform pulse: the simulated live view of requests moving through the platform.
+
+export interface PulseChannel {
+  id: string;
+  label: string;
+  /** Relative share of new requests that arrive through this channel. */
+  weight: number;
+}
+
+export type PulseHealth = 'success' | 'warning';
+
+export interface PulseStage {
+  id: string;
+  label: string;
+  health: PulseHealth;
+  /** Requests handled at this stage today, before the animation adds to it. */
+  today: number;
+}
+
+/** Where data subjects send requests from: web forms, the Privacy Agent and other intake. */
+export const PULSE_CHANNELS: readonly PulseChannel[] = [
+  { id: 'webform', label: 'Web forms', weight: 4 },
+  { id: 'agent', label: 'Privacy Agent', weight: 3 },
+  { id: 'email', label: 'Email', weight: 2 },
+  { id: 'api', label: 'Intake API', weight: 1 },
+];
+
+/** The stages every request passes through. Identity checks are running slow. */
+export const PULSE_STAGES: readonly PulseStage[] = [
+  { id: 'intake', label: 'Intake', health: 'success', today: 14 },
+  { id: 'verify', label: 'Verify identity', health: 'warning', today: 12 },
+  { id: 'collect', label: 'Collect data', health: 'success', today: 11 },
+  { id: 'respond', label: 'Review & respond', health: 'success', today: 10 },
+  { id: 'delivered', label: 'Delivered', health: 'success', today: 9 },
+];
+
+/** Where responses go back to the data subject. */
+export const PULSE_OUTPUTS: readonly PulseChannel[] = [
+  { id: 'portal', label: 'Secure portal', weight: 3 },
+  { id: 'email', label: 'Email', weight: 1 },
+];

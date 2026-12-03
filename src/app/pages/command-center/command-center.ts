@@ -74,6 +74,7 @@ import {
 import { PageHeader } from '../../shell/page-header';
 import { DonutChart, type DonutSlice } from './donut-chart';
 import { KpiChat } from './kpi-chat';
+import { PlatformPulse } from './platform-pulse';
 
 // One hue per request type, shared by the badges and the Request Types donut. This order (blue,
 // pink, yellow, purple) passes the dataviz colour-blind validator on a light surface; the Figma's
@@ -135,6 +136,7 @@ const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
     PageHeader,
     DonutChart,
     KpiChat,
+    PlatformPulse,
     OcAlert,
     OcAvatar,
     OcBadge,
@@ -243,6 +245,7 @@ export class CommandCenter {
   }
 
   // ---- Breakdowns
+  protected readonly typeFill = TYPE_FILL;
   protected readonly requestTypes = REQUEST_TYPES.map((t) => ({ ...t, color: TYPE_FILL[t.type] }));
   protected readonly typeSlices: readonly DonutSlice[] = this.requestTypes.map((t) => ({
     label: t.label,
