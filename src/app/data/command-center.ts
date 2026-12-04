@@ -190,13 +190,29 @@ export const STATS: readonly Stat[] = [
 ];
 
 
-export const QUEUE_FILTERS: readonly { value: RequestType | 'all'; label: string; count: number }[] = [
-  { value: 'all', label: 'All', count: 47 },
-  { value: 'Access', label: 'Access', count: 21 },
-  { value: 'Erasure', label: 'Erasure', count: 13 },
-  { value: 'Portability', label: 'Portability', count: 7 },
-  { value: 'Rectification', label: 'Rectify', count: 6 },
+/** The queue's view menu (top left of its toolbar), as in the DSAR requests list. */
+export type QueueView = 'all' | 'mine' | 'due' | 'urgent';
+export const QUEUE_VIEWS: readonly { id: QueueView; label: string }[] = [
+  { id: 'all', label: 'All requests' },
+  { id: 'mine', label: 'Assigned to me' },
+  { id: 'due', label: 'Due within 5 days' },
+  { id: 'urgent', label: 'Urgent' },
 ];
+/** The signed-in user, for "Assigned to me". */
+export const CURRENT_USER = 'Amara Reyes';
+
+/**
+ * "Received" as MM/DD/YYYY hh:mm AM. The mock rows carry only a date, so the time is derived from
+ * the request number: stable, and different from row to row.
+ */
+export function formatReceived(r: Pick<QueueRequest, 'id' | 'receivedOn'>): string {
+  const [y, m, d] = r.receivedOn.split('-');
+  const n = Number(r.id.split('-')[1]);
+  const h24 = 8 + ((n * 7) % 10);
+  const min = String((n * 13) % 60).padStart(2, '0');
+  const h12 = String(((h24 + 11) % 12) + 1).padStart(2, '0');
+  return `${m}/${d}/${y} ${h12}:${min} ${h24 < 12 ? 'AM' : 'PM'}`;
+}
 
 // All 47 open requests, oldest first. The counts match the rest of the page: 21 access, 13
 // erasure, 7 portability, 6 rectification; 29 GDPR, 11 CCPA, 4 PIPEDA, 3 other (LGPD, VCDPA);

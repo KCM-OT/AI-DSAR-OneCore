@@ -1,7 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OcAlert } from '@onetrust/onecore/alert';
-import { OcAvatar } from '@onetrust/onecore/avatar';
 import { OcBadge, type OcBadgeColor } from '@onetrust/onecore/badge';
 import { OcButton } from '@onetrust/onecore/button';
 import {
@@ -31,6 +30,7 @@ import {
   OcDataGridCellDef,
   OcDataGridColumnMenu,
   OcDataGridFooter,
+  OcDataGridHeaderDef,
   OcDataGridNoResultsDef,
   OcDataGridSearch,
   OcDataGridToolbar,
@@ -51,17 +51,18 @@ import {
   OcDialogTrigger,
 } from '@onetrust/onecore/dialog';
 import { OcIcon } from '@onetrust/onecore/icon';
-import { OcMenu, OcMenuItem, OcMenuTrigger } from '@onetrust/onecore/menu';
+import { OcIconButton } from '@onetrust/onecore/icon-button';
+import { OcMenu, OcMenuItem, OcMenuItemRadio, OcMenuRadioGroup, OcMenuTrigger } from '@onetrust/onecore/menu';
 import { OcProgress } from '@onetrust/onecore/progress';
 import { OcSeparator } from '@onetrust/onecore/separator';
+import { OcStatus, type OcStatusIntent } from '@onetrust/onecore/status';
 import {
-  OcToggleButtonGroup,
-  OcToggleButtonGroupItem,
-} from '@onetrust/onecore/toggle-button-group';
-import {
+  CURRENT_USER,
+  formatReceived,
   JURISDICTIONS,
   QUEUE,
-  QUEUE_FILTERS,
+  QUEUE_VIEWS,
+  type QueueView,
   QUICK_ACTIONS,
   type QueueRequest,
   type RequestStatus,
@@ -71,6 +72,8 @@ import {
   SLA_WARNING,
   STATS,
 } from '../../data/command-center';
+import { downloadGridCsv } from '../../shared/grid-export';
+import { GridFilterBar, type GridFilterColumn } from '../../shared/grid-filter-bar';
 import { PageHeader } from '../../shell/page-header';
 import { DonutChart, type DonutSlice } from './donut-chart';
 import { KpiChat } from './kpi-chat';
@@ -114,15 +117,31 @@ const select = { filterFn: 'oneOf', meta: { oc: { filter: 'select' } } } as cons
 
 const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
   ocSelectColumn<typeof features, QueueRequest>(),
-  { id: 'id', accessorKey: 'id', header: 'ID', size: 104 },
-  { id: 'requester', accessorKey: 'requester', header: 'Requester', minSize: 200, size: 230, meta: { oc: { rowHeader: true } } },
-  { id: 'type', accessorKey: 'type', header: 'Type', size: 130, enableGlobalFilter: false },
-  { id: 'jurisdiction', accessorKey: 'jurisdiction', header: 'Jurisdiction', size: 130, enableGlobalFilter: false, ...select },
-  { id: 'received', accessorKey: 'receivedOn', header: 'Received', size: 120, sortFn: 'basic', enableGlobalFilter: false },
+  // Row menu ("…"), after the checkbox as in the DSAR table pattern.
+  { id: 'actions', header: 'Actions', size: 44, enableSorting: false, enableHiding: false },
+  { id: 'id', accessorKey: 'id', header: 'ID', size: 100 },
+  { id: 'requester', accessorKey: 'requester', header: 'Requester', minSize: 180, size: 200, meta: { oc: { rowHeader: true } } },
+  { id: 'type', accessorKey: 'type', header: 'Type', size: 120, enableGlobalFilter: false, ...select },
+  { id: 'jurisdiction', accessorKey: 'jurisdiction', header: 'Jurisdiction', size: 120, enableGlobalFilter: false, ...select },
+  { id: 'received', accessorKey: 'receivedOn', header: 'Received', size: 180, sortFn: 'basic', enableGlobalFilter: false },
   { id: 'sla', accessorKey: 'daysLeft', header: 'SLA', size: 110, sortFn: 'basic', enableGlobalFilter: false },
-  { id: 'status', accessorKey: 'status', header: 'Status', size: 130, enableGlobalFilter: false, ...select },
+  { id: 'status', accessorKey: 'status', header: 'Status', size: 120, enableGlobalFilter: false, ...select },
   { id: 'assignee', accessorKey: 'assignee', header: 'Assignee', size: 160, ...select },
 ];
+
+/** Columns the filter row offers ("+ Add filter"); each has a header filter too. */
+const FILTERS: readonly GridFilterColumn[] = [
+  { id: 'type', label: 'Type' },
+  { id: 'jurisdiction', label: 'Jurisdiction' },
+  { id: 'status', label: 'Status' },
+  { id: 'assignee', label: 'Assignee' },
+];
+
+const STATUS_INTENT: Record<RequestStatus, OcStatusIntent> = {
+  New: 'info',
+  'In Progress': 'neutral',
+  Urgent: 'warning',
+};
 
 const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
 
@@ -137,8 +156,8 @@ const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
     DonutChart,
     KpiChat,
     PlatformPulse,
+    GridFilterBar,
     OcAlert,
-    OcAvatar,
     OcBadge,
     OcButton,
     OcCard,
@@ -151,6 +170,7 @@ const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
     OcDataGridCellDef,
     OcDataGridColumnMenu,
     OcDataGridFooter,
+    OcDataGridHeaderDef,
     OcDataGridNoResultsDef,
     OcDataGridSearch,
     OcDataGridToolbar,
@@ -160,13 +180,15 @@ const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
     OcDialogTitle,
     OcDialogDescription,
     OcIcon,
+    OcIconButton,
     OcMenu,
     OcMenuItem,
+    OcMenuItemRadio,
+    OcMenuRadioGroup,
     OcMenuTrigger,
     OcProgress,
     OcSeparator,
-    OcToggleButtonGroup,
-    OcToggleButtonGroupItem,
+    OcStatus,
   ],
   templateUrl: './command-center.html',
   styleUrl: './command-center.scss',
@@ -184,15 +206,27 @@ export class CommandCenter {
   }
 
   // ---- Request queue
-  protected readonly filters = QUEUE_FILTERS;
-  protected readonly filter = signal<RequestType | 'all'>('all');
+  protected readonly views = QUEUE_VIEWS;
+  protected readonly view = signal<QueueView>('all');
+  protected readonly viewLabel = computed(() => QUEUE_VIEWS.find((v) => v.id === this.view())!.label);
+  protected readonly filterColumns = FILTERS;
   /** The queue, held here so bulk reassignment can change it. */
   readonly #requests = signal<readonly QueueRequest[]>(QUEUE);
   protected readonly rows = computed(() => {
-    const f = this.filter();
     const all = this.#requests();
-    return f === 'all' ? [...all] : all.filter((r) => r.type === f);
+    switch (this.view()) {
+      case 'mine':
+        return all.filter((r) => r.assignee === CURRENT_USER);
+      case 'due':
+        return all.filter((r) => r.daysLeft <= 5);
+      case 'urgent':
+        return all.filter((r) => r.status === 'Urgent');
+      default:
+        return [...all];
+    }
   });
+  /** Refresh: the grid's own "refetching" bar for a moment (the data is local). */
+  protected readonly status = signal<'idle' | 'refetching'>('idle');
   protected readonly queue = injectTable(() => ({
     features,
     columns: COLUMNS,
@@ -204,10 +238,27 @@ export class CommandCenter {
       sorting: [{ id: 'sla', desc: false }],
       pagination: { pageIndex: 0, pageSize: 10 },
       columnVisibility: { assignee: false },
+      // Opens with every request type chosen, so the filter row shows its tags.
+      columnFilters: [{ id: 'type', value: REQUEST_TYPES.map((t) => t.type) }],
     },
   }));
   protected readonly selection = ocDataGridSelection(this.queue);
   protected readonly assignees = ASSIGNEES;
+
+  protected refresh(): void {
+    this.status.set('refetching');
+    setTimeout(() => this.status.set('idle'), 800);
+  }
+
+  protected download(): void {
+    downloadGridCsv(this.queue, 'request-queue.csv');
+  }
+
+  /** Row menu: assign one request. */
+  protected assignOne(id: string, person: string): void {
+    this.#requests.update((all) => all.map((r) => (r.id === id ? { ...r, assignee: person } : r)));
+  }
+  protected readonly currentUser = CURRENT_USER;
 
   /** Bulk action: assign the selected requests (or every matching one, after "Select all"). */
   protected assign(person: string): void {
@@ -229,20 +280,9 @@ export class CommandCenter {
   }
 
   protected readonly typeColor = TYPE_COLOR;
+  protected readonly received = formatReceived;
 
-  protected statusColor(r: QueueRequest): OcBadgeColor {
-    const byStatus: Record<RequestStatus, OcBadgeColor> = {
-      New: 'purple',
-      'In Progress': 'info',
-      // The Figma shows the last day in red and earlier urgent requests in amber.
-      Urgent: r.daysLeft <= 1 ? 'destructive' : 'warning',
-    };
-    return byStatus[r.status];
-  }
-
-  protected setFilter(value: readonly unknown[]): void {
-    if (value[0]) this.filter.set(value[0] as RequestType | 'all');
-  }
+  protected readonly statusIntent = STATUS_INTENT;
 
   // ---- Breakdowns
   protected readonly typeFill = TYPE_FILL;

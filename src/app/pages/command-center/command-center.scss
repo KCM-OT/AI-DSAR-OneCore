@@ -195,24 +195,45 @@ dl {
   text-align: center;
 }
 
-.requester {
+// The table follows the DSAR table pattern (table-sample.png): bold ID links, outlined type
+// pills, a flag disc on the SLA, and a dot status with an emphasised label.
+.view-menu {
+  font-weight: var(--oc-font-weight-emphasis);
+}
+
+.id-link {
+  color: var(--oc-accent);
+  font-weight: var(--oc-font-weight-emphasis);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.sla {
   display: inline-flex;
   align-items: center;
   gap: var(--oc-spacing-2);
 }
 
-.sla {
-  display: inline-flex;
-  flex-direction: column;
-  gap: var(--oc-spacing-1);
-  width: 72px;
-  color: var(--oc-supportive-green);
-  font-size: var(--oc-font-size-xs);
-  font-weight: var(--oc-font-weight-emphasis);
+.sla-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--oc-control-radius-full);
+  background: var(--oc-secondary);
+  color: var(--oc-muted-foreground);
 
-  &.late {
-    color: var(--oc-destructive);
+  .due & {
+    background: var(--oc-destructive);
+    color: var(--oc-destructive-foreground);
   }
+}
+
+.status {
+  font-weight: var(--oc-font-weight-emphasis);
 }
 
 // ---- Breakdowns ------------------------------------------------------------------------------

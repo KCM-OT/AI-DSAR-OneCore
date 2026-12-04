@@ -84,8 +84,9 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
   - header with Create workflow and a "…" menu (Import)
   - two dismissible `oc-alert` notices: a Privacy Agent one (before setup it links to `/setup/agent`;
     once the agent has drafted workflows it says so and filters to them) and new workflow templates
-  - an `oc-data-grid` with a view menu (My workflows / Privacy Agent drafts / Drafts / Activated),
-    search, column menu, header filters on Status and the people columns, and 20 rows a page
+  - an `oc-data-grid` in the app's table pattern (see "Tables" below): view menu (My workflows /
+    Privacy Agent drafts / Drafts / Activated), filter row on Status and the people columns, a row
+    menu (Open workflow, Activate/Deactivate, local only), dot statuses, and 20 rows a page
   The regulation templates are in `src/app/data/workflows.ts`. When the agent setup finishes it
   publishes one draft workflow per request type through `AgentWorkflows`
   (`src/app/data/agent-workflows.ts`, kept in localStorage); they're listed first, tagged Privacy
@@ -130,14 +131,16 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     `setPromptOnClick=false` does nothing by itself, so its click calls `onSend`). Replies are
     scripted in `STATS[].chat` in `src/app/data/command-center.ts`; used chips drop out, and
     other typed text gets a fallback reply.
-  - Request Queue (full width, at the bottom of the page since 2026-12-03; redesigned 2026-12-03 to the full OneCore data grid, like
-    Setup › Workflows): a toolbar with the type `oc-toggle-button-group` (it filters the data),
-    search and the column menu; a checkbox column with a bulk bar whose Assign menu reassigns
-    the selected rows (local only); sortable columns (ID, Requester as row header, Type,
-    Jurisdiction, Received, SLA, Status, and Assignee, hidden by default); header filters on
-    Jurisdiction, Status and Assignee; sorted by SLA, most urgent first; and the footer with
-    paging (10 a page). `QUEUE` holds all 47 open requests, matching the page's other counts.
-    The density switch was left out because the toolbar didn't fit on one line with it.
+  - Request Queue (full width, at the bottom of the page): the app's table pattern (see "Tables"
+    below), restyled on 2026-12-04. View menu (`QUEUE_VIEWS`: All requests / Assigned to me / Due
+    within 5 days / Urgent); filter row on Type, Jurisdiction, Status and Assignee, opening with
+    all four types chosen so their tags show; a checkbox column with a bulk bar whose Assign menu
+    reassigns the selected rows, and a row menu (Open request, Assign to me), both local only;
+    sortable columns (ID, Requester as row header, Type as outlined badges, Jurisdiction,
+    Received as MM/DD/YYYY hh:mm, SLA with a flag disc that turns red within 5 days, Status as
+    `oc-status`, and Assignee, hidden by default); sorted by SLA, most urgent first; 10 a page.
+    `QUEUE` holds all 47 open requests, matching the page's other counts. Its rows have no time,
+    so `formatReceived` derives a stable one from the request number.
     OneCore 1.0.1's grid logs "Deprecation warning: Use setContext()/setDisabled()/
     setTooltip()" console warnings (Workflows does too); they come from the package.
   - Between the KPI cards and the queue: Request Types, SLA Performance, and Jurisdiction &
@@ -168,6 +171,22 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
 
 Not built yet: `/setup/flow`, `/intake`, `/requests/4207` (+ `/subtask`,
 `/redaction`), `/report` (page images are in `public/report-pages/`). The v0 `/dashboard` is now `/command-center`.
+
+## Tables
+
+Every list table follows the DSAR table sample Kevin gave on 2026-12-04 (view menu, filter row,
+row menu): `oc-data-grid` with
+- toolbar line 1: a tertiary view menu (`bars` icon) on the left; search, column menu, Refresh
+  (shows the grid's `refetching` bar briefly) and Download CSV (`shared/grid-export.ts`) on the right
+- toolbar line 2: `app-grid-filter-bar` (`shared/grid-filter-bar.ts`): "+ Add filter" opens an
+  `oc-popover` with the grid's own `oc-data-grid-filter` per column, then one removable `oc-tag`
+  per chosen value, Hide/Show and Clear all. OneCore's toolbar has only start and end slots, so
+  the toolbar takes the class `has-filter-row`, and `styles.scss` lays it out on two lines.
+- a "…" row menu column (`actions`, visually hidden header) after the checkbox column
+- bold accent links for the record name or ID, and `oc-status` (dot + emphasised label) for status
+
+The Privacy Agent draft's small `<table>` (`workflow-draft.html`) is document content, not a list,
+and keeps its own style.
 
 ## OneCore
 

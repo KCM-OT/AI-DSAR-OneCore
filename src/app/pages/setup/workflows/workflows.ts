@@ -22,6 +22,7 @@ import {
   OcDataGridCellDef,
   OcDataGridColumnMenu,
   OcDataGridFooter,
+  OcDataGridHeaderDef,
   OcDataGridNoResultsDef,
   OcDataGridSearch,
   OcDataGridToolbar,
@@ -36,7 +37,8 @@ import { OcIcon } from '@onetrust/onecore/icon';
 import { OcIconButton } from '@onetrust/onecore/icon-button';
 import { OcLoading } from '@onetrust/onecore/loading';
 import { OcMenu, OcMenuItem, OcMenuItemRadio, OcMenuRadioGroup, OcMenuTrigger } from '@onetrust/onecore/menu';
-import { OcTag, type OcTagColor } from '@onetrust/onecore/tag';
+import { OcStatus, type OcStatusIntent } from '@onetrust/onecore/status';
+import { OcTag } from '@onetrust/onecore/tag';
 import { AgentWorkflows } from '../../../data/agent-workflows';
 import { FLOW_TYPE_COLORS } from '../../../data/workflow-draft';
 import {
@@ -47,6 +49,8 @@ import {
   type WorkflowStatus,
   type WorkflowView,
 } from '../../../data/workflows';
+import { downloadGridCsv } from '../../../shared/grid-export';
+import { GridFilterBar, type GridFilterColumn } from '../../../shared/grid-filter-bar';
 import { PageHeader } from '../../../shell/page-header';
 
 const features = tableFeatures({
@@ -67,6 +71,8 @@ const features = tableFeatures({
 });
 
 const COLUMNS: ColumnDef<typeof features, Workflow, any>[] = [
+  // Row menu ("…"), first as in the DSAR table pattern.
+  { id: 'actions', header: 'Actions', size: 44, enableSorting: false, enableHiding: false },
   { id: 'name', accessorKey: 'name', header: 'Workflow name', minSize: 240, size: 260, meta: { oc: { rowHeader: true } } },
   {
     id: 'status',
@@ -107,10 +113,17 @@ const COLUMNS: ColumnDef<typeof features, Workflow, any>[] = [
 /** How long the simulated hand-off load lasts. */
 const LOADING_MS = 2000;
 
-const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
-  Draft: undefined,
-  Activated: 'green',
-  Deactivated: 'gray',
+/** Columns the filter row offers ("+ Add filter"); each has a header filter too. */
+const FILTERS: readonly GridFilterColumn[] = [
+  { id: 'status', label: 'Status' },
+  { id: 'updatedBy', label: 'Last updated by' },
+  { id: 'createdBy', label: 'Created by' },
+];
+
+const STATUS_INTENT: Record<WorkflowStatus, OcStatusIntent> = {
+  Draft: 'info',
+  Activated: 'success',
+  Deactivated: 'neutral',
 };
 
 // Setup › Workflows (/setup/workflows), laid out like the OneTrust DSAR Workflows list
@@ -122,6 +135,7 @@ const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
   imports: [
     NgTemplateOutlet,
     RouterLink,
+    GridFilterBar,
     PageHeader,
     OcAlert,
     OcAvatar,
@@ -130,6 +144,7 @@ const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
     OcDataGridCellDef,
     OcDataGridColumnMenu,
     OcDataGridFooter,
+    OcDataGridHeaderDef,
     OcDataGridNoResultsDef,
     OcDataGridSearch,
     OcDataGridToolbar,
@@ -141,6 +156,7 @@ const STATUS_COLOR: Record<WorkflowStatus, OcTagColor | undefined> = {
     OcMenuItemRadio,
     OcMenuRadioGroup,
     OcMenuTrigger,
+    OcStatus,
     OcTag,
   ],
   templateUrl: './workflows.html',
@@ -177,8 +193,24 @@ export class Workflows {
   protected readonly showAgentNotice = signal(true);
   protected readonly showTemplatesNotice = signal(true);
 
-  protected statusColor(w: Workflow): OcTagColor | undefined {
-    return STATUS_COLOR[w.status];
+  protected readonly statusIntent = STATUS_INTENT;
+  protected readonly filterColumns = FILTERS;
+
+  /** Status changes from the row menu (local only). */
+  readonly #statusOverrides = signal<ReadonlyMap<string, WorkflowStatus>>(new Map());
+  protected setStatus(w: Workflow, status: WorkflowStatus): void {
+    this.#statusOverrides.update((m) => new Map(m).set(w.id, status));
+  }
+
+  /** Refresh: the grid's own "refetching" bar for a moment (the data is local). */
+  protected readonly status = signal<'idle' | 'refetching'>('idle');
+  protected refresh(): void {
+    this.status.set('refetching');
+    setTimeout(() => this.status.set('idle'), 800);
+  }
+
+  protected download(): void {
+    downloadGridCsv(this.table, 'workflows.csv');
   }
 
   protected typeColor(w: Workflow): string | null {
@@ -189,7 +221,10 @@ export class Workflows {
 
   /** Agent drafts first, then everything else, narrowed by the chosen view. */
   protected readonly rows = computed(() => {
-    const all = [...this.agentDrafts(), ...WORKFLOWS];
+    const overrides = this.#statusOverrides();
+    const all = [...this.agentDrafts(), ...WORKFLOWS].map((w) =>
+      overrides.has(w.id) ? { ...w, status: overrides.get(w.id)! } : w,
+    );
     switch (this.view()) {
       case 'agent':
         return all.filter((w) => w.agent);

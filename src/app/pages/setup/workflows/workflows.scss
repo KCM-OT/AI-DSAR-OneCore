@@ -92,6 +92,11 @@
   min-height: 0;
 }
 
+.view-menu,
+.status {
+  font-weight: var(--oc-font-weight-emphasis);
+}
+
 .toolbar-end {
   display: flex;
   align-items: center;

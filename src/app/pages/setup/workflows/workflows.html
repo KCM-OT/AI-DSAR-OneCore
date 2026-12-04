@@ -75,10 +75,10 @@
   }
 
   <section class="list" aria-label="Workflows">
-    <oc-data-grid [table]="table" aria-label="Workflows" class="grid">
-      <oc-data-grid-toolbar>
-        <button oc-button variant="tertiary" size="sm" [ocMenuTrigger]="viewMenu">
-          <oc-icon slot="leading" name="filter" />
+    <oc-data-grid [table]="table" aria-label="Workflows" class="grid" [status]="status()">
+      <oc-data-grid-toolbar class="has-filter-row">
+        <button oc-button variant="tertiary" size="sm" class="view-menu" [ocMenuTrigger]="viewMenu">
+          <oc-icon slot="leading" name="bars" />
           {{ viewLabel() }}
           <oc-icon slot="trailing" name="chevron-down" />
         </button>
@@ -92,11 +92,50 @@
           </oc-menu>
         </ng-template>
 
+        <app-grid-filter-bar [table]="table" [columns]="filterColumns" />
+
         <div slot="end" class="toolbar-end">
           <oc-data-grid-search />
           <oc-data-grid-column-menu />
+          <button oc-icon-button variant="tertiary" size="sm" label="Refresh" (click)="refresh()">
+            <oc-icon name="arrows-rotate" />
+          </button>
+          <button oc-icon-button variant="tertiary" size="sm" label="Download CSV" (click)="download()">
+            <oc-icon name="arrow-down-to-bracket" />
+          </button>
         </div>
       </oc-data-grid-toolbar>
+
+      <ng-template ocDataGridHeaderDef="actions" [table]="table">
+        <span class="visually-hidden">Actions</span>
+      </ng-template>
+      <ng-template ocDataGridCellDef="actions" [table]="table" let-row="row">
+        @let w = row.original;
+        <button
+          oc-icon-button
+          variant="tertiary"
+          size="xs"
+          [label]="'Actions for ' + w.name"
+          [tooltip]="false"
+          [ocMenuTrigger]="rowMenu"
+        >
+          <oc-icon name="ellipsis" />
+        </button>
+        <ng-template #rowMenu>
+          <oc-menu>
+            @if (w.agent) {
+              <a oc-menu-item routerLink="/setup/agent" [state]="{ chatMenu: true }">Open workflow</a>
+            } @else {
+              <a oc-menu-item [routerLink]="['/setup/workflows', w.id]">Open workflow</a>
+            }
+            @if (w.status === 'Activated') {
+              <button oc-menu-item (click)="setStatus(w, 'Deactivated')">Deactivate</button>
+            } @else {
+              <button oc-menu-item (click)="setStatus(w, 'Activated')">Activate</button>
+            }
+          </oc-menu>
+        </ng-template>
+      </ng-template>
 
       <ng-template ocDataGridCellDef="name" [table]="table" let-row="row">
         @let w = row.original;
@@ -118,7 +157,7 @@
       </ng-template>
 
       <ng-template ocDataGridCellDef="status" [table]="table" let-row="row">
-        <oc-tag size="sm" [color]="statusColor(row.original)">{{ row.original.status }}</oc-tag>
+        <oc-status class="status" [intent]="statusIntent[row.original.status]" [label]="row.original.status" hideIntentLabel />
       </ng-template>
 
       <ng-template ocDataGridCellDef="updatedBy" [table]="table" let-row="row">
@@ -134,7 +173,7 @@
       </ng-template>
 
       <ng-template ocDataGridNoResultsDef>
-        <p class="empty">No workflows match. Try another view or search.</p>
+        <p class="empty">No workflows match. Try another view, filter or search.</p>
       </ng-template>
 
       <oc-data-grid-footer [pageSizes]="[20, 50, 100]" />

@@ -147,20 +147,34 @@
         <oc-card-title><h2 id="queue-title">Request Queue</h2></oc-card-title>
       </oc-card-header>
       <oc-card-content>
-        <oc-data-grid [table]="queue" aria-labelledby="queue-title" density="compact" [stickyHeader]="false">
-          <oc-data-grid-toolbar>
-            <oc-toggle-button-group
-              aria-label="Filter by request type"
-              [value]="[filter()]"
-              (valueChange)="setFilter($event)"
-            >
-              @for (f of filters; track f.value) {
-                <button oc-toggle-button-group-item [value]="f.value">{{ f.label }} ({{ f.count }})</button>
-              }
-            </oc-toggle-button-group>
+        <oc-data-grid [table]="queue" aria-labelledby="queue-title" [status]="status()" [stickyHeader]="false">
+          <oc-data-grid-toolbar class="has-filter-row">
+            <button oc-button variant="tertiary" size="sm" class="view-menu" [ocMenuTrigger]="viewMenu">
+              <oc-icon slot="leading" name="bars" />
+              {{ viewLabel() }}
+              <oc-icon slot="trailing" name="chevron-down" />
+            </button>
+            <ng-template #viewMenu>
+              <oc-menu>
+                <div ocMenuRadioGroup [value]="view()" (valueChange)="view.set($any($event))">
+                  @for (v of views; track v.id) {
+                    <button oc-menu-item-radio [value]="v.id">{{ v.label }}</button>
+                  }
+                </div>
+              </oc-menu>
+            </ng-template>
+
+            <app-grid-filter-bar [table]="queue" [columns]="filterColumns" />
+
             <div slot="end" class="toolbar-end">
               <oc-data-grid-search />
               <oc-data-grid-column-menu />
+              <button oc-icon-button variant="tertiary" size="sm" label="Refresh" (click)="refresh()">
+                <oc-icon name="arrows-rotate" />
+              </button>
+              <button oc-icon-button variant="tertiary" size="sm" label="Download CSV" (click)="download()">
+                <oc-icon name="arrow-down-to-bracket" />
+              </button>
             </div>
           </oc-data-grid-toolbar>
 
@@ -179,38 +193,54 @@
             </ng-template>
           </oc-data-grid-bulk-bar>
 
-          <ng-template ocDataGridCellDef="id" [table]="queue" let-row="row">
-            <a [routerLink]="['/requests', row.original.id.split('-')[1]]">{{ row.original.id }}</a>
+          <ng-template ocDataGridHeaderDef="actions" [table]="queue">
+            <span class="visually-hidden">Actions</span>
           </ng-template>
-          <ng-template ocDataGridCellDef="requester" [table]="queue" let-row="row">
-            <span class="requester">
-              <oc-avatar size="sm" [initials]="row.original.initial" [showTooltip]="false" />
-              {{ row.original.requester }}
-            </span>
+          <ng-template ocDataGridCellDef="actions" [table]="queue" let-row="row">
+            <button
+              oc-icon-button
+              variant="tertiary"
+              size="xs"
+              [label]="'Actions for ' + row.original.id"
+              [tooltip]="false"
+              [ocMenuTrigger]="rowMenu"
+            >
+              <oc-icon name="ellipsis" />
+            </button>
+            <ng-template #rowMenu>
+              <oc-menu>
+                <a oc-menu-item [routerLink]="['/requests', row.original.id.split('-')[1]]">Open request</a>
+                @if (row.original.assignee !== currentUser) {
+                  <button oc-menu-item (click)="assignOne(row.original.id, currentUser)">Assign to me</button>
+                }
+              </oc-menu>
+            </ng-template>
+          </ng-template>
+          <ng-template ocDataGridCellDef="id" [table]="queue" let-row="row">
+            <a class="id-link" [routerLink]="['/requests', row.original.id.split('-')[1]]">{{ row.original.id }}</a>
           </ng-template>
           <ng-template ocDataGridCellDef="type" [table]="queue" let-row="row">
-            <oc-badge size="sm" [color]="typeColor[row.original.type]">{{ row.original.type }}</oc-badge>
+            <oc-badge size="sm" appearance="outline" [color]="typeColor[row.original.type]">{{ row.original.type }}</oc-badge>
           </ng-template>
           <ng-template ocDataGridCellDef="received" [table]="queue" let-row="row">
-            {{ row.original.received }}
+            {{ received(row.original) }}
           </ng-template>
           <ng-template ocDataGridCellDef="sla" [table]="queue" let-row="row">
-            <span class="sla" [class.late]="row.original.daysLeft <= 5">
-              <oc-progress
-                size="sm"
-                [value]="row.original.slaUsed"
-                [variant]="row.original.daysLeft <= 5 ? 'error' : 'success'"
-                [label]="row.original.daysLeft + ' days left of the SLA'"
-              />
-              {{ row.original.daysLeft }}d left
+            @let d = row.original.daysLeft;
+            <span class="sla" [class.due]="d <= 5">
+              <span class="sla-icon" aria-hidden="true"><oc-icon name="flag" size="sm" /></span>
+              {{ d }}d left
+              @if (d <= 5) {
+                <span class="visually-hidden">, due within 5 days</span>
+              }
             </span>
           </ng-template>
           <ng-template ocDataGridCellDef="status" [table]="queue" let-row="row">
-            <oc-badge size="sm" [color]="statusColor(row.original)">{{ row.original.status }}</oc-badge>
+            <oc-status class="status" [intent]="statusIntent[row.original.status]" [label]="row.original.status" hideIntentLabel />
           </ng-template>
 
           <ng-template ocDataGridNoResultsDef>
-            <p class="empty">No requests match. Try another type, filter or search.</p>
+            <p class="empty">No requests match. Try another view, filter or search.</p>
           </ng-template>
 
           <oc-data-grid-footer [pageSizes]="[10, 25, 50]" />
