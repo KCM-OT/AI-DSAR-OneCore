@@ -52,7 +52,7 @@ import {
 } from '@onetrust/onecore/dialog';
 import { OcIcon } from '@onetrust/onecore/icon';
 import { OcIconButton } from '@onetrust/onecore/icon-button';
-import { OcMenu, OcMenuItem, OcMenuItemRadio, OcMenuRadioGroup, OcMenuTrigger } from '@onetrust/onecore/menu';
+import { OcMenu, OcMenuItem, OcMenuItemRadio, OcMenuRadioGroup, OcMenuSeparator, OcMenuTrigger } from '@onetrust/onecore/menu';
 import { OcProgress } from '@onetrust/onecore/progress';
 import { OcSeparator } from '@onetrust/onecore/separator';
 import { OcStatus, type OcStatusIntent } from '@onetrust/onecore/status';
@@ -121,7 +121,7 @@ const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
   { id: 'actions', header: 'Actions', size: 44, enableSorting: false, enableHiding: false },
   { id: 'id', accessorKey: 'id', header: 'ID', size: 100 },
   { id: 'requester', accessorKey: 'requester', header: 'Requester', minSize: 180, size: 200, meta: { oc: { rowHeader: true } } },
-  { id: 'type', accessorKey: 'type', header: 'Type', size: 120, enableGlobalFilter: false, ...select },
+  { id: 'type', accessorKey: 'type', header: 'Type', size: 120, enableGlobalFilter: false },
   { id: 'jurisdiction', accessorKey: 'jurisdiction', header: 'Jurisdiction', size: 120, enableGlobalFilter: false, ...select },
   { id: 'received', accessorKey: 'receivedOn', header: 'Received', size: 180, sortFn: 'basic', enableGlobalFilter: false },
   { id: 'sla', accessorKey: 'daysLeft', header: 'SLA', size: 110, sortFn: 'basic', enableGlobalFilter: false },
@@ -129,9 +129,11 @@ const COLUMNS: ColumnDef<typeof features, QueueRequest, any>[] = [
   { id: 'assignee', accessorKey: 'assignee', header: 'Assignee', size: 160, ...select },
 ];
 
-/** Columns the filter row offers ("+ Add filter"); each has a header filter too. */
+/**
+ * Columns the filter row offers ("+ Add filter"); each has a header filter too. Request type is
+ * a saved view (`QUEUE_VIEWS`), so it isn't a filter.
+ */
 const FILTERS: readonly GridFilterColumn[] = [
-  { id: 'type', label: 'Type' },
   { id: 'jurisdiction', label: 'Jurisdiction' },
   { id: 'status', label: 'Status' },
   { id: 'assignee', label: 'Assignee' },
@@ -185,6 +187,7 @@ const ASSIGNEES = [...new Set(QUEUE.map((r) => r.assignee))].sort();
     OcMenuItem,
     OcMenuItemRadio,
     OcMenuRadioGroup,
+    OcMenuSeparator,
     OcMenuTrigger,
     OcProgress,
     OcSeparator,
@@ -206,7 +209,8 @@ export class CommandCenter {
   }
 
   // ---- Request queue
-  protected readonly views = QUEUE_VIEWS;
+  protected readonly typeViews = QUEUE_VIEWS.filter((v) => v.group === 'type');
+  protected readonly workViews = QUEUE_VIEWS.filter((v) => v.group === 'work');
   protected readonly view = signal<QueueView>('all');
   protected readonly viewLabel = computed(() => QUEUE_VIEWS.find((v) => v.id === this.view())!.label);
   protected readonly filterColumns = FILTERS;
@@ -214,15 +218,18 @@ export class CommandCenter {
   readonly #requests = signal<readonly QueueRequest[]>(QUEUE);
   protected readonly rows = computed(() => {
     const all = this.#requests();
-    switch (this.view()) {
+    const view = this.view();
+    switch (view) {
       case 'mine':
         return all.filter((r) => r.assignee === CURRENT_USER);
       case 'due':
         return all.filter((r) => r.daysLeft <= 5);
       case 'urgent':
         return all.filter((r) => r.status === 'Urgent');
-      default:
+      case 'all':
         return [...all];
+      default:
+        return all.filter((r) => r.type === view);
     }
   });
   /** Refresh: the grid's own "refetching" bar for a moment (the data is local). */
@@ -238,8 +245,6 @@ export class CommandCenter {
       sorting: [{ id: 'sla', desc: false }],
       pagination: { pageIndex: 0, pageSize: 10 },
       columnVisibility: { assignee: false },
-      // Opens with every request type chosen, so the filter row shows its tags.
-      columnFilters: [{ id: 'type', value: REQUEST_TYPES.map((t) => t.type) }],
     },
   }));
   protected readonly selection = ocDataGridSelection(this.queue);

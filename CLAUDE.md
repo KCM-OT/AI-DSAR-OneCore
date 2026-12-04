@@ -132,9 +132,10 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     scripted in `STATS[].chat` in `src/app/data/command-center.ts`; used chips drop out, and
     other typed text gets a fallback reply.
   - Request Queue (full width, at the bottom of the page): the app's table pattern (see "Tables"
-    below), restyled on 2026-12-04. View menu (`QUEUE_VIEWS`: All requests / Assigned to me / Due
-    within 5 days / Urgent); filter row on Type, Jurisdiction, Status and Assignee, opening with
-    all four types chosen so their tags show; a checkbox column with a bulk bar whose Assign menu
+    below), restyled on 2026-12-04. Saved views in the view menu (`QUEUE_VIEWS`): All requests and
+    one per request type (Access / Erasure / Portability / Rectification), then Assigned to me /
+    Due within 5 days / Urgent. Request type is a view, not a filter (Kevin, 2026-12-04): the
+    filter row is for narrowing a view, on Jurisdiction, Status and Assignee, and starts empty; a checkbox column with a bulk bar whose Assign menu
     reassigns the selected rows, and a row menu (Open request, Assign to me), both local only;
     sortable columns (ID, Requester as row header, Type as outlined badges, Jurisdiction,
     Received as MM/DD/YYYY hh:mm, SLA with a flag disc that turns red within 5 days, Status as

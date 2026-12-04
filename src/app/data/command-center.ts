@@ -190,13 +190,20 @@ export const STATS: readonly Stat[] = [
 ];
 
 
-/** The queue's view menu (top left of its toolbar), as in the DSAR requests list. */
-export type QueueView = 'all' | 'mine' | 'due' | 'urgent';
-export const QUEUE_VIEWS: readonly { id: QueueView; label: string }[] = [
-  { id: 'all', label: 'All requests' },
-  { id: 'mine', label: 'Assigned to me' },
-  { id: 'due', label: 'Due within 5 days' },
-  { id: 'urgent', label: 'Urgent' },
+/**
+ * The queue's saved views (the view menu, top left of its toolbar). Request types are views, not
+ * filters; the filter row is kept for narrowing a view further. `group` splits the menu.
+ */
+export type QueueView = 'all' | RequestType | 'mine' | 'due' | 'urgent';
+export const QUEUE_VIEWS: readonly { id: QueueView; label: string; group: 'type' | 'work' }[] = [
+  { id: 'all', label: 'All requests', group: 'type' },
+  { id: 'Access', label: 'Access requests', group: 'type' },
+  { id: 'Erasure', label: 'Erasure requests', group: 'type' },
+  { id: 'Portability', label: 'Portability requests', group: 'type' },
+  { id: 'Rectification', label: 'Rectification requests', group: 'type' },
+  { id: 'mine', label: 'Assigned to me', group: 'work' },
+  { id: 'due', label: 'Due within 5 days', group: 'work' },
+  { id: 'urgent', label: 'Urgent', group: 'work' },
 ];
 /** The signed-in user, for "Assigned to me". */
 export const CURRENT_USER = 'Amara Reyes';

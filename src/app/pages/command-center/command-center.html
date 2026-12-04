@@ -156,8 +156,12 @@
             </button>
             <ng-template #viewMenu>
               <oc-menu>
-                <div ocMenuRadioGroup [value]="view()" (valueChange)="view.set($any($event))">
-                  @for (v of views; track v.id) {
+                <div ocMenuRadioGroup aria-label="Saved views" [value]="view()" (valueChange)="view.set($any($event))">
+                  @for (v of typeViews; track v.id) {
+                    <button oc-menu-item-radio [value]="v.id">{{ v.label }}</button>
+                  }
+                  <oc-menu-separator />
+                  @for (v of workViews; track v.id) {
                     <button oc-menu-item-radio [value]="v.id">{{ v.label }}</button>
                   }
                 </div>
