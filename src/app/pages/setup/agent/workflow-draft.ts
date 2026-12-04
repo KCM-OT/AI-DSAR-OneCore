@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal, untracked } from '@angular/core';
 import { OcBadge } from '@onetrust/onecore/badge';
 import { OcIcon } from '@onetrust/onecore/icon';
 import { OcProgress } from '@onetrust/onecore/progress';
@@ -22,6 +22,9 @@ import {
 } from '../../../data/workflow-draft';
 import { FlowChart } from './flow-chart';
 
+/** How a draft section reads: filled in, being filled, the one the chat is on, or still to do. */
+type SectionState = 'filled' | 'updating' | 'active' | 'needs-input';
+
 /** The user's answers so far. `null` means the question hasn't been answered yet. */
 export interface DraftState {
   regulations: readonly string[] | null;
@@ -40,8 +43,8 @@ interface PathStep {
 }
 
 // The artifact beside the setup conversation: the DSAR intake workflow, drafted section by section
-// as the user answers the Privacy Agent. A section shows a skeleton until its answer arrives, and
-// is highlighted (and scrolled into view) while it updates.
+// as the user answers the Privacy Agent. A section needs input until it's answered; the one the
+// conversation is on is focused; a skeleton shows only while its answer is being applied.
 @Component({
   selector: 'app-workflow-draft',
   imports: [FlowChart, OcBadge, OcIcon, OcProgress, OcSkeleton, OcTag, OcToggleButtonGroup, OcToggleButtonGroupItem],
@@ -52,6 +55,8 @@ export class WorkflowDraft {
   readonly state = input.required<DraftState>();
   /** The section being rewritten right now, if any. */
   readonly updating = input<DraftSection | null>(null);
+  /** The section the conversation is on: the next answer fills it. */
+  readonly active = input<DraftSection | null>(null);
   /** The agent has finished the draft. */
   readonly ready = input(false);
   /** The section the latest answer changed, highlighted in the flow chart. */
@@ -75,10 +80,11 @@ export class WorkflowDraft {
   private readonly injector = inject(Injector);
 
   constructor() {
-    // Bring the section being updated into view.
+    // Bring the section being updated into view; once it's done, the one the chat moves on to.
     effect(() => {
-      const id = this.updating();
-      if (!id || this.view() !== 'draft') return;
+      const id = this.updating() ?? this.active();
+      // Before the first answer, keep the top of the draft (the workflow basics) in view.
+      if (!id || this.view() !== 'draft' || (!this.updating() && untracked(this.done) === 0)) return;
       // Scroll only the panel (scrollIntoView would also scroll the page around it).
       afterNextRender(() => {
         const root = this.host.nativeElement;
@@ -102,6 +108,12 @@ export class WorkflowDraft {
       paths: s.systems,
     }[id];
     return value !== null && this.updating() !== id;
+  }
+
+  protected sectionState(id: DraftSection): SectionState {
+    if (this.updating() === id) return 'updating';
+    if (this.filled(id)) return 'filled';
+    return this.active() === id ? 'active' : 'needs-input';
   }
 
   protected readonly done = computed(

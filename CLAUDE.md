@@ -60,8 +60,10 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     documents, playbook rules, intake agents, systems. Every option starts selected. Typing a
     message accepts the current choices.
   - Each answer fills one of the draft's five sections (scope and deadlines, sources, playbook
-    rules, intake channels, request paths). The section shows as updating for 1.2s and scrolls into
-    view.
+    rules, intake channels, request paths). The section shows as updating (a skeleton) for 1.2s
+    and scrolls into view; that's the only time a skeleton shows. The section the current question
+    fills is focused (accent outline, "Answer in chat" badge, `aria-current="step"`) and the draft
+    scrolls to it once the update ends; the rest are tagged "Needs input" with a one-line hint.
   - Request paths are one lane per request type, built from the chosen rules and systems; a type
     with no system shows "No system selected".
   - The artifact header toggles between **Workflow draft** (the sections) and **Flow chart**

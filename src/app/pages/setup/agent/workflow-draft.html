@@ -53,23 +53,32 @@
 
   <ol class="sections">
     @for (sec of sections; track sec.id; let i = $index) {
+      @let st = sectionState(sec.id);
       <li
         class="section"
         [id]="'draft-' + sec.id"
-        [class.updating]="updating() === sec.id"
-        [class.pending]="!filled(sec.id) && updating() !== sec.id"
+        [attr.data-state]="st"
+        [attr.aria-current]="st === 'active' ? 'step' : null"
       >
         <div class="section-head">
-          <span class="num" [class.done]="filled(sec.id)">
-            @if (filled(sec.id)) {
+          <span class="num">
+            @if (st === 'filled') {
               <oc-icon name="check" size="xs" />
             } @else {
               {{ i + 1 }}
             }
           </span>
           <h3>{{ sec.title }}</h3>
-          @if (updating() === sec.id) {
-            <oc-badge size="sm" color="purple"><oc-icon name="ai-sparkles" size="xs" /> Updating</oc-badge>
+          @switch (st) {
+            @case ('updating') {
+              <oc-badge size="sm" color="purple"><oc-icon name="ai-sparkles" size="xs" /> Updating</oc-badge>
+            }
+            @case ('active') {
+              <oc-badge size="sm" color="info"><oc-icon name="comments" size="xs" /> Answer in chat</oc-badge>
+            }
+            @case ('needs-input') {
+              <oc-badge size="sm" appearance="outline">Needs input</oc-badge>
+            }
           }
         </div>
 
@@ -171,13 +180,22 @@
               }
             }
           </div>
-        } @else {
-          <div class="section-body skeleton" [attr.aria-label]="updating() === sec.id ? 'Updating' : null">
-            @if (updating() !== sec.id) {
-              <p class="waiting">{{ sec.waitingFor }}</p>
-            }
+        } @else if (st === 'updating') {
+          <div class="section-body skeleton" aria-label="Updating">
             <oc-skeleton class="sk-line" />
             <oc-skeleton class="sk-line short" />
+          </div>
+        } @else if (st === 'active') {
+          <div class="section-body prompt">
+            <oc-icon name="comments" size="sm" />
+            <div>
+              <p class="prompt-title">{{ sec.waitingFor }}</p>
+              <p class="prompt-hint">Your answer in the conversation fills this section.</p>
+            </div>
+          </div>
+        } @else {
+          <div class="section-body">
+            <p class="waiting">{{ sec.waitingFor }}</p>
           </div>
         }
       </li>

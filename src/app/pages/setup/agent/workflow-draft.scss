@@ -114,19 +114,53 @@
 
 .section {
   padding: var(--oc-spacing-4) var(--oc-spacing-4) var(--oc-spacing-4) var(--oc-spacing-5);
-  border-left: 2px solid transparent;
+  border: var(--oc-container-border-width) solid transparent;
+  border-left-width: 2px;
   border-radius: 0 var(--oc-containers-radius-level-2) var(--oc-containers-radius-level-2) 0;
   transition:
     border-color 200ms ease,
-    background-color 200ms ease;
+    background-color 200ms ease,
+    box-shadow 200ms ease;
 
-  &.updating {
+  // Being filled from the latest answer.
+  &[data-state='updating'] {
     border-left-color: var(--oc-accent);
     background: var(--oc-secondary-light-hover);
   }
 
-  &.pending h3 {
-    color: var(--oc-muted-foreground);
+  // The section the conversation is on: where the next answer lands.
+  &[data-state='active'] {
+    border-color: var(--oc-accent);
+    border-radius: var(--oc-containers-radius-level-2);
+    background: color-mix(in srgb, var(--oc-accent) 5%, var(--oc-card));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--oc-accent) 18%, transparent);
+
+    .num {
+      border-color: var(--oc-accent);
+      background: var(--oc-accent);
+      color: var(--oc-accent-foreground);
+    }
+  }
+
+  // Not reached yet.
+  &[data-state='needs-input'] {
+    h3 {
+      color: var(--oc-muted-foreground);
+    }
+
+    .num {
+      border-style: dashed;
+    }
+  }
+
+  &[data-state='filled'] .num {
+    border-color: var(--oc-success);
+    background: var(--oc-success);
+    color: var(--oc-success-foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -152,12 +186,6 @@
   border-radius: var(--oc-control-radius-full);
   color: var(--oc-muted-foreground);
   font-size: var(--oc-font-size-xs);
-
-  &.done {
-    border-color: var(--oc-success);
-    background: var(--oc-success);
-    color: var(--oc-success-foreground);
-  }
 }
 
 .section-body {
@@ -184,8 +212,37 @@
   }
 }
 
+.prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--oc-spacing-3);
+  padding: var(--oc-spacing-3) var(--oc-spacing-4);
+  border: var(--oc-container-border-width) dashed var(--oc-accent);
+  border-radius: var(--oc-containers-radius-level-2);
+  background: var(--oc-card);
+
+  oc-icon {
+    flex-shrink: 0;
+    color: var(--oc-accent);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.prompt-title {
+  font-weight: var(--oc-font-weight-emphasis);
+}
+
+.prompt-hint {
+  margin-top: 2px;
+  color: var(--oc-muted-foreground);
+  font-size: var(--oc-font-size-xs);
+}
+
 .waiting {
-  margin: 0 0 var(--oc-spacing-1);
+  margin: 0;
   color: var(--oc-muted-foreground);
   font-size: var(--oc-font-size-xs);
 }

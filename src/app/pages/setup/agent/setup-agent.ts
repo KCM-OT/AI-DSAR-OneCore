@@ -37,6 +37,15 @@ interface Turn {
 /** The question the agent asks at each stage, answered in the card above the composer. */
 type Question = 'scope' | 'documents' | 'rules' | 'agents' | 'systems';
 
+/** The draft section each question's answer fills. */
+const QUESTION_SECTION: Record<Question, DraftSection> = {
+  scope: 'scope',
+  documents: 'sources',
+  rules: 'rules',
+  agents: 'intake',
+  systems: 'paths',
+};
+
 interface Stage {
   reply: string;
   question?: Question;
@@ -189,6 +198,12 @@ export class SetupAgent {
     rules: new Set(WORKFLOW_RULES.map((r) => r.id)),
     agents: new Set(INTAKE_AGENTS.map((a) => a.brand)),
     systems: new Set(SYSTEMS.map((s) => s.name)),
+  });
+
+  /** The draft section the conversation is on: the one the current question fills. */
+  protected readonly activeSection = computed<DraftSection | null>(() => {
+    const q = STAGES[this.stage()]?.question;
+    return q ? QUESTION_SECTION[q] : null;
   });
 
   protected readonly questionTitle: Record<Question, string> = {
