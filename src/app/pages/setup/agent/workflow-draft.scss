@@ -247,8 +247,12 @@
   font-size: var(--oc-font-size-xs);
 }
 
+// OneCore's shimmer is drawn in --oc-motion-state-active (teal) at 40%. Here it's the accent
+// purple, thinned so the shimmer peaks as a pale lavender, over white instead of grey.
 oc-skeleton {
   display: block;
+  background: var(--oc-card);
+  --oc-motion-state-active: color-mix(in srgb, var(--oc-accent) 35%, transparent);
 }
 
 .sk-line {
