@@ -9,6 +9,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { OcButton } from '@onetrust/onecore/button';
+import {
+  OcDrawer,
+  OcDrawerDescription,
+  OcDrawerFooter,
+  OcDrawerHeader,
+  OcDrawerTitle,
+  OcDrawerTrigger,
+} from '@onetrust/onecore/drawer';
 import { OcIcon } from '@onetrust/onecore/icon';
 import { OcStatus } from '@onetrust/onecore/status';
 import {
@@ -17,7 +25,9 @@ import {
   PULSE_STAGES,
   type PulseChannel,
   type RequestType,
+  type VerifyAction,
 } from '../../data/command-center';
+import { VerifyDetails } from './verify-details';
 
 // ---- Geometry (SVG user units). Channels on the left merge into one line through the stages,
 // which fans out to the delivery channels on the right.
@@ -41,7 +51,14 @@ const SPAWN_MAX_MS = 3000;
 const MAX_PULSES = 14;
 const STALL_CHANCE = 0.3;
 const STALL_MS = 1600;
-const VERIFY_X = STAGE_X[1];
+const VERIFY = 1; // index of the Verify identity stage
+const VERIFY_X = STAGE_X[VERIFY];
+
+// The clickable area over the Verify identity stage (label, node, count and "See why"), in SVG
+// units, then as percentages of the viewBox so the HTML button sits on it at any width.
+const VB = { x: 8, y: 4, w: W + 10, h: H - 4 };
+const HIT = { x: VERIFY_X - 58, y: LINE_Y - 42, w: 116, h: 104 };
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
 const LOG_SIZE = 5;
 
@@ -80,15 +97,30 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
 
 // Platform pulse: a live, simulated view of the DSAR platform. Requests (dots, coloured by type)
 // arrive from the intake channels, pass through each stage and go out to the delivery channels.
-// Some wait at identity verification, the stage running slow. A log lists the latest events, with
-// a count of events in the last minute. Pausable; reduced motion starts paused.
+// Some wait at identity verification, the stage running slow: the stage (or "See why" in the bar)
+// opens a drawer explaining the slowdown, with fixes the user can run. A log lists the latest
+// events, with a count of events in the last minute. Pausable; reduced motion starts paused.
 @Component({
   selector: 'app-platform-pulse',
-  imports: [OcButton, OcIcon, OcStatus],
+  imports: [
+    OcButton,
+    OcDrawer,
+    OcDrawerDescription,
+    OcDrawerFooter,
+    OcDrawerHeader,
+    OcDrawerTitle,
+    OcDrawerTrigger,
+    OcIcon,
+    OcStatus,
+    VerifyDetails,
+  ],
   template: `
     <div class="bar">
       <oc-status intent="success" label="Operational" size="sm" />
-      <oc-status intent="warning" label="Verify identity is slower than usual" size="sm" />
+      <span class="warning">
+        <oc-status intent="warning" label="Verify identity is slower than usual" size="sm" />
+        <button oc-button variant="tertiary" size="sm" [ocDrawerTrigger]="verifyDrawer">See why</button>
+      </span>
       <button oc-button class="toggle" variant="tertiary" size="sm" (click)="toggle()">
         @if (running()) {
           <oc-icon slot="leading" name="circle-pause" />
@@ -97,49 +129,86 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
       </button>
     </div>
 
-    <svg
-      #flow
-      class="flow"
-      [attr.viewBox]="viewBox"
-      role="img"
-      aria-label="Requests flow from web forms, the Privacy Agent, email and the intake API through intake, identity verification, data collection and review, and are delivered by secure portal or email."
-    >
-      <!-- Lines -->
-      <g class="lines">
-        @for (y of channelY; track $index) {
-          <path [attr.d]="channelPath(y)" [attr.data-path]="'ch-' + $index" />
-        }
-        <path [attr.d]="'M' + mergeX + ' ' + lineY + ' L' + deliverX + ' ' + lineY" />
-        @for (y of outputY; track $index) {
-          <path [attr.d]="outputPath(y)" [attr.data-path]="'out-' + $index" />
-        }
-      </g>
-
-      <!-- Channels and outputs -->
-      @for (c of channels; track c.id; let i = $index) {
-        <circle class="port" cx="120" [attr.cy]="channelY[i]" r="3.5" />
-        <text class="port-label" x="110" [attr.y]="channelY[i] + 4" text-anchor="end">{{ c.label }}</text>
-      }
-      @for (o of outputs; track o.id; let i = $index) {
-        <circle class="port" [attr.cx]="outputEndX" [attr.cy]="outputY[i]" r="3.5" />
-        <text class="port-label" [attr.x]="outputEndX + 10" [attr.y]="outputY[i] + 4">{{ o.label }}</text>
-      }
-
-      <!-- Pulses are drawn here, under the stage nodes. -->
-      <g #pulseLayer></g>
-
-      <!-- Stages -->
-      @for (s of stages; track s.id; let i = $index) {
-        <g class="stage" [attr.data-stage]="i" [attr.data-health]="s.health">
-          <circle class="ring" [attr.cx]="stageX[i]" [attr.cy]="lineY" r="11" />
-          <circle class="core" [attr.cx]="stageX[i]" [attr.cy]="lineY" r="4" />
-          <text class="stage-label" [attr.x]="stageX[i]" [attr.y]="lineY - 22" text-anchor="middle">{{ s.label }}</text>
-          <text class="stage-count" [attr.x]="stageX[i]" [attr.y]="lineY + 30" text-anchor="middle">
-            {{ counts()[i] }} today
-          </text>
+    <div class="flow">
+      <svg
+        #flow
+        [attr.viewBox]="viewBox"
+        role="img"
+        aria-label="Requests flow from web forms, the Privacy Agent, email and the intake API through intake, identity verification, data collection and review, and are delivered by secure portal or email."
+      >
+        <!-- Lines -->
+        <g class="lines">
+          @for (y of channelY; track $index) {
+            <path [attr.d]="channelPath(y)" [attr.data-path]="'ch-' + $index" />
+          }
+          <path [attr.d]="'M' + mergeX + ' ' + lineY + ' L' + deliverX + ' ' + lineY" />
+          @for (y of outputY; track $index) {
+            <path [attr.d]="outputPath(y)" [attr.data-path]="'out-' + $index" />
+          }
         </g>
-      }
-    </svg>
+
+        <!-- Channels and outputs -->
+        @for (c of channels; track c.id; let i = $index) {
+          <circle class="port" cx="120" [attr.cy]="channelY[i]" r="3.5" />
+          <text class="port-label" x="110" [attr.y]="channelY[i] + 4" text-anchor="end">{{ c.label }}</text>
+        }
+        @for (o of outputs; track o.id; let i = $index) {
+          <circle class="port" [attr.cx]="outputEndX" [attr.cy]="outputY[i]" r="3.5" />
+          <text class="port-label" [attr.x]="outputEndX + 10" [attr.y]="outputY[i] + 4">{{ o.label }}</text>
+        }
+
+        <!-- Pulses are drawn here, under the stage nodes. -->
+        <g #pulseLayer></g>
+
+        <!-- Stages -->
+        @for (s of stages; track s.id; let i = $index) {
+          <g
+            class="stage"
+            [class.hover]="i === verify && verifyHover()"
+            [attr.data-stage]="i"
+            [attr.data-health]="s.health"
+          >
+            <circle class="ring" [attr.cx]="stageX[i]" [attr.cy]="lineY" r="11" />
+            <circle class="core" [attr.cx]="stageX[i]" [attr.cy]="lineY" r="4" />
+            <text class="stage-label" [attr.x]="stageX[i]" [attr.y]="lineY - 22" text-anchor="middle">{{ s.label }}</text>
+            <text class="stage-count" [attr.x]="stageX[i]" [attr.y]="lineY + 30" text-anchor="middle">
+              {{ counts()[i] }} today
+            </text>
+            @if (i === verify) {
+              <text class="see-why" aria-hidden="true" [attr.x]="stageX[i]" [attr.y]="lineY + 50" text-anchor="middle">See why ›</text>
+            }
+          </g>
+        }
+      </svg>
+      <!-- A real button over the Verify identity stage, since SVG shapes can't be one. -->
+      <button
+        type="button"
+        class="stage-hit"
+        [style.left]="hit.left"
+        [style.top]="hit.top"
+        [style.width]="hit.width"
+        [style.height]="hit.height"
+        aria-label="Verify identity is slower than usual. See why"
+        [ocDrawerTrigger]="verifyDrawer"
+        (mouseenter)="verifyHover.set(true)"
+        (mouseleave)="verifyHover.set(false)"
+        (focus)="verifyHover.set(true)"
+        (blur)="verifyHover.set(false)"
+      ></button>
+    </div>
+
+    <ng-template #verifyDrawer let-close="close">
+      <oc-drawer size="lg">
+        <oc-drawer-header>
+          <h2 ocDrawerTitle>Why Verify identity is slower than usual</h2>
+          <p ocDrawerDescription>Platform pulse · {{ counts()[verify] }} requests verified today</p>
+        </oc-drawer-header>
+        <app-verify-details [colors]="colors()" [done]="fixesDone()" (run)="runFix($event)" />
+        <oc-drawer-footer>
+          <button oc-button variant="secondary" (click)="close()">Close</button>
+        </oc-drawer-footer>
+      </oc-drawer>
+    </ng-template>
 
     <section class="log" aria-label="Latest events">
       <div class="log-head">
@@ -180,12 +249,46 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
     .toggle {
       margin-left: auto;
     }
+    .warning {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--oc-spacing-1);
+    }
     .flow {
       grid-area: flow;
+      position: relative;
+    }
+    svg {
       display: block;
       width: 100%;
       height: auto;
       overflow: visible;
+    }
+    .stage-hit {
+      position: absolute;
+      padding: 0;
+      border: 0;
+      border-radius: var(--oc-control-radius-md);
+      background: none;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--oc-ring);
+        outline-offset: 2px;
+      }
+    }
+    .see-why {
+      fill: var(--oc-accent);
+      font-size: 14px;
+      font-weight: var(--oc-font-weight-emphasis);
+    }
+    .stage.hover {
+      .ring {
+        stroke-width: 4;
+      }
+      .see-why {
+        text-decoration: underline;
+      }
     }
     .lines path {
       fill: none;
@@ -310,7 +413,7 @@ export class PlatformPulse {
   readonly mix = input.required<readonly { type: RequestType; count: number }[]>();
 
   // Fit the labels at 15px: channel labels start near x=12 and output labels end near x=925.
-  protected readonly viewBox = `8 4 ${W + 10} ${H - 4}`;
+  protected readonly viewBox = `${VB.x} ${VB.y} ${VB.w} ${VB.h}`;
   protected readonly lineY = LINE_Y;
   protected readonly mergeX = MERGE_X;
   protected readonly deliverX = DELIVER_X;
@@ -324,6 +427,16 @@ export class PlatformPulse {
   protected readonly channels = PULSE_CHANNELS;
   protected readonly outputs = PULSE_OUTPUTS;
   protected readonly stages = PULSE_STAGES;
+  protected readonly verify = VERIFY;
+  protected readonly hit = {
+    left: pct(HIT.x - VB.x, VB.w),
+    top: pct(HIT.y - VB.y, VB.h),
+    width: pct(HIT.w, VB.w),
+    height: pct(HIT.h, VB.h),
+  };
+  protected readonly verifyHover = signal(false);
+  /** Fixes run from the drawer; they stay done when it reopens. */
+  protected readonly fixesDone = signal<VerifyAction['id'][]>([]);
 
   protected readonly running = signal(false);
   protected readonly counts = signal(PULSE_STAGES.map((s) => s.today));
@@ -368,6 +481,11 @@ export class PlatformPulse {
     } else {
       this.#start();
     }
+  }
+
+  protected runFix(action: VerifyAction): void {
+    this.fixesDone.update((d) => [...d, action.id]);
+    this.#event(action.logged, 'var(--oc-supportive-green)');
   }
 
   #start(): void {

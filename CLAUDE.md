@@ -156,7 +156,12 @@ Mock tenant data lives in `src/app/data/meridian.ts`. Built so far:
     in SVG with a `requestAnimationFrame` loop: requests (dots in the request-type colours)
     arrive from the intake channels (web forms, Privacy Agent, email, intake API), pass the
     stages (each pings and counts up) and go out by secure portal or email; about 30% wait at
-    Verify identity, the stage marked slower than usual. The card is split 70/30: the flow on
+    Verify identity, the stage marked slower than usual. That stage (an HTML button laid over the SVG,
+    since a drawer trigger must be a real button) and "See why" in the status bar open an
+    `oc-drawer` (`verify-details.ts`, added 2026-12-09) explaining the slowdown: today against
+    usual, the causes (choosing one filters the waiting requests), the requests waiting there, and
+    suggested fixes. Running a fix is local only: it shows as done and the pulse logs it. The copy
+    is `VERIFY_SLOWDOWN` in `src/app/data/command-center.ts`. The card is split 70/30: the flow on
     the left, and on the right the latest five events with an events-per-minute count (the
     heartbeat line was removed on 2026-12-03). Below 900px they stack. It has
     a Pause/Resume button (OneCore has no play icon) and starts paused under reduced motion. The

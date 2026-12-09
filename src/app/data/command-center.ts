@@ -349,3 +349,105 @@ export const PULSE_OUTPUTS: readonly PulseChannel[] = [
   { id: 'portal', label: 'Secure portal', weight: 3 },
   { id: 'email', label: 'Email', weight: 1 },
 ];
+
+// ---- Why Verify identity is slower than usual (the Platform pulse details drawer).
+
+export interface VerifyMetric {
+  label: string;
+  value: string;
+  /** The usual value, for comparison. */
+  usual: string;
+}
+
+export interface VerifyCause {
+  id: string;
+  title: string;
+  detail: string;
+  /** Requests waiting at Verify identity for this reason. */
+  count: number;
+}
+
+export interface VerifyWaiting {
+  id: string;
+  type: RequestType;
+  requester: string;
+  /** How long it has waited at Verify identity. */
+  waiting: string;
+  cause: VerifyCause['id'];
+}
+
+export interface VerifyAction {
+  id: 'remind' | 'fallback' | 'provider';
+  label: string;
+  detail: string;
+  /** Shown once the action has run. */
+  done: string;
+  /** The event the pulse logs when the action runs. */
+  logged: string;
+}
+
+export const VERIFY_SLOWDOWN = {
+  summary:
+    'Requests are taking 2.6 days to verify today, against a usual 0.9 days. Most are waiting on data subjects, not on your team.',
+  since: 'Started Dec 7, 2026',
+  metrics: [
+    { label: 'Median time to verify', value: '2.6 days', usual: '0.9 days' },
+    { label: 'Waiting now', value: '9', usual: '3' },
+    { label: 'Passed on first try', value: '71%', usual: '88%' },
+  ] as readonly VerifyMetric[],
+  causes: [
+    {
+      id: 'unanswered',
+      title: 'Verification emails not answered',
+      detail:
+        'Data subjects haven’t opened the verification link. Three of the five went to Outlook addresses, where delivery has been delayed since Dec 7.',
+      count: 5,
+    },
+    {
+      id: 'document',
+      title: 'ID documents rejected',
+      detail: 'Uploads were blurred or expired, so the data subject was asked to send a new photo.',
+      count: 3,
+    },
+    {
+      id: 'provider',
+      title: 'Document check service running slow',
+      detail: 'The ID document service is answering in about 40 seconds, against a usual 4, and one check timed out.',
+      count: 1,
+    },
+  ] as readonly VerifyCause[],
+  waiting: [
+    { id: 'DSR-4174', type: 'Erasure', requester: 'rosa.l@outlook.com', waiting: '3 days', cause: 'unanswered' },
+    { id: 'DSR-4179', type: 'Access', requester: 'maya.c@outlook.com', waiting: '3 days', cause: 'unanswered' },
+    { id: 'DSR-4182', type: 'Erasure', requester: 'carlos.r@outlook.com', waiting: '2 days', cause: 'unanswered' },
+    { id: 'DSR-4175', type: 'Access', requester: 'ines.c@gmail.com', waiting: '2 days', cause: 'unanswered' },
+    { id: 'DSR-4172', type: 'Access', requester: 'sofia.rossi@yahoo.com', waiting: '1 day', cause: 'unanswered' },
+    { id: 'DSR-4183', type: 'Access', requester: 'ethan.b@mail.de', waiting: '2 days', cause: 'document' },
+    { id: 'DSR-4176', type: 'Rectification', requester: 'aisha.b@icloud.com', waiting: '1 day', cause: 'document' },
+    { id: 'DSR-4173', type: 'Portability', requester: 'omar.h@gmail.com', waiting: '1 day', cause: 'document' },
+    { id: 'DSR-4181', type: 'Access', requester: 'lucas.m@yahoo.com', waiting: '6 hours', cause: 'provider' },
+  ] as readonly VerifyWaiting[],
+  actions: [
+    {
+      id: 'remind',
+      label: 'Send reminders',
+      detail: 'Email the five data subjects again, from the portal’s sending address rather than the shared inbox.',
+      done: 'Reminders sent to 5 data subjects',
+      logged: 'Verify identity: reminders sent to 5 data subjects',
+    },
+    {
+      id: 'fallback',
+      label: 'Offer a one-time code',
+      detail: 'Let the three people whose documents were rejected verify with a code sent to their email instead.',
+      done: 'One-time codes offered to 3 data subjects',
+      logged: 'Verify identity: one-time codes offered to 3 data subjects',
+    },
+    {
+      id: 'provider',
+      label: 'Retry the timed-out check',
+      detail: 'Run DSR-4181’s document check again now that the service has recovered.',
+      done: 'Check retried for DSR-4181',
+      logged: 'Verify identity: document check retried for DSR-4181',
+    },
+  ] as readonly VerifyAction[],
+};
