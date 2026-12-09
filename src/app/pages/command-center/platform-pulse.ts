@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -23,10 +24,12 @@ import {
   PULSE_CHANNELS,
   PULSE_OUTPUTS,
   PULSE_STAGES,
+  STAGE_DETAILS,
   type PulseChannel,
   type RequestType,
   type VerifyAction,
 } from '../../data/command-center';
+import { StageDetails } from './stage-details';
 import { VerifyDetails } from './verify-details';
 
 // ---- Geometry (SVG user units). Channels on the left merge into one line through the stages,
@@ -54,10 +57,12 @@ const STALL_MS = 1600;
 const VERIFY = 1; // index of the Verify identity stage
 const VERIFY_X = STAGE_X[VERIFY];
 
-// The clickable area over the Verify identity stage (label, node, count and "See why"), in SVG
-// units, then as percentages of the viewBox so the HTML button sits on it at any width.
+// The clickable area over each stage (label, node, count and "See why" / "Details"), in SVG
+// units, then as percentages of the viewBox so an HTML button sits on it at any width.
 const VB = { x: 8, y: 4, w: W + 10, h: H - 4 };
-const HIT = { x: VERIFY_X - 58, y: LINE_Y - 42, w: 116, h: 104 };
+const HIT_W = 116;
+const HIT_Y = LINE_Y - 42;
+const HIT_H = 104;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
 const LOG_SIZE = 5;
@@ -97,8 +102,9 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
 
 // Platform pulse: a live, simulated view of the DSAR platform. Requests (dots, coloured by type)
 // arrive from the intake channels, pass through each stage and go out to the delivery channels.
-// Some wait at identity verification, the stage running slow: the stage (or "See why" in the bar)
-// opens a drawer explaining the slowdown, with fixes the user can run. A log lists the latest
+// Some wait at identity verification, the stage running slow. Every stage opens a details drawer:
+// Verify identity's (also opened by "See why" in the bar) explains the slowdown, with fixes the
+// user can run; the others show what the stage is doing. A log lists the latest
 // events, with a count of events in the last minute. Pausable; reduced motion starts paused.
 @Component({
   selector: 'app-platform-pulse',
@@ -112,6 +118,7 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
     OcDrawerTrigger,
     OcIcon,
     OcStatus,
+    StageDetails,
     VerifyDetails,
   ],
   template: `
@@ -119,7 +126,9 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
       <oc-status intent="success" label="Operational" size="sm" />
       <span class="warning">
         <oc-status intent="warning" label="Verify identity is slower than usual" size="sm" />
-        <button oc-button variant="tertiary" size="sm" [ocDrawerTrigger]="verifyDrawer">See why</button>
+        <button oc-button variant="tertiary" size="sm" [ocDrawerTrigger]="stageDrawer" (click)="selected.set(verify)">
+          See why
+        </button>
       </span>
       <button oc-button class="toggle" variant="tertiary" size="sm" (click)="toggle()">
         @if (running()) {
@@ -164,7 +173,7 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
         @for (s of stages; track s.id; let i = $index) {
           <g
             class="stage"
-            [class.hover]="i === verify && verifyHover()"
+            [class.hover]="hovered() === i"
             [attr.data-stage]="i"
             [attr.data-health]="s.health"
           >
@@ -174,36 +183,49 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
             <text class="stage-count" [attr.x]="stageX[i]" [attr.y]="lineY + 30" text-anchor="middle">
               {{ counts()[i] }} today
             </text>
-            @if (i === verify) {
-              <text class="see-why" aria-hidden="true" [attr.x]="stageX[i]" [attr.y]="lineY + 50" text-anchor="middle">See why ›</text>
-            }
+            <text class="more" aria-hidden="true" [attr.x]="stageX[i]" [attr.y]="lineY + 50" text-anchor="middle">
+              {{ i === verify ? 'See why' : 'Details' }} ›
+            </text>
           </g>
         }
       </svg>
-      <!-- A real button over the Verify identity stage, since SVG shapes can't be one. -->
-      <button
-        type="button"
-        class="stage-hit"
-        [style.left]="hit.left"
-        [style.top]="hit.top"
-        [style.width]="hit.width"
-        [style.height]="hit.height"
-        aria-label="Verify identity is slower than usual. See why"
-        [ocDrawerTrigger]="verifyDrawer"
-        (mouseenter)="verifyHover.set(true)"
-        (mouseleave)="verifyHover.set(false)"
-        (focus)="verifyHover.set(true)"
-        (blur)="verifyHover.set(false)"
-      ></button>
+      <!-- A real button over each stage, since SVG shapes can't be one. -->
+      @for (s of stages; track s.id; let i = $index) {
+        <button
+          type="button"
+          class="stage-hit"
+          [style.left]="hits[i].left"
+          [style.top]="hits[i].top"
+          [style.width]="hits[i].width"
+          [style.height]="hits[i].height"
+          [attr.aria-label]="i === verify ? 'Verify identity is slower than usual. See why' : s.label + ': details'"
+          [ocDrawerTrigger]="stageDrawer"
+          (click)="selected.set(i)"
+          (mouseenter)="hovered.set(i)"
+          (mouseleave)="hovered.set(null)"
+          (focus)="hovered.set(i)"
+          (blur)="hovered.set(null)"
+        ></button>
+      }
     </div>
 
-    <ng-template #verifyDrawer let-close="close">
+    <!-- One drawer for every stage; the trigger sets which stage it shows. -->
+    <ng-template #stageDrawer let-close="close">
       <oc-drawer size="lg">
         <oc-drawer-header>
-          <h2 ocDrawerTitle>Why Verify identity is slower than usual</h2>
-          <p ocDrawerDescription>Platform pulse · {{ counts()[verify] }} requests verified today</p>
+          @if (selected() === verify) {
+            <h2 ocDrawerTitle>Why Verify identity is slower than usual</h2>
+            <p ocDrawerDescription>Platform pulse · {{ counts()[verify] }} requests verified today</p>
+          } @else {
+            <h2 ocDrawerTitle>{{ selectedDetails()?.title }}</h2>
+            <p ocDrawerDescription>Platform pulse · Running normally · {{ counts()[selected()] }} today</p>
+          }
         </oc-drawer-header>
-        <app-verify-details [colors]="colors()" [done]="fixesDone()" (run)="runFix($event)" />
+        @if (selected() === verify) {
+          <app-verify-details [colors]="colors()" [done]="fixesDone()" (run)="runFix($event)" />
+        } @else if (selectedDetails(); as d) {
+          <app-stage-details [stage]="d" [colors]="colors()" />
+        }
         <oc-drawer-footer>
           <button oc-button variant="secondary" (click)="close()">Close</button>
         </oc-drawer-footer>
@@ -277,7 +299,7 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
         outline-offset: 2px;
       }
     }
-    .see-why {
+    .more {
       fill: var(--oc-accent);
       font-size: 14px;
       font-weight: var(--oc-font-weight-emphasis);
@@ -286,7 +308,7 @@ const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '
       .ring {
         stroke-width: 4;
       }
-      .see-why {
+      .more {
         text-decoration: underline;
       }
     }
@@ -428,13 +450,19 @@ export class PlatformPulse {
   protected readonly outputs = PULSE_OUTPUTS;
   protected readonly stages = PULSE_STAGES;
   protected readonly verify = VERIFY;
-  protected readonly hit = {
-    left: pct(HIT.x - VB.x, VB.w),
-    top: pct(HIT.y - VB.y, VB.h),
-    width: pct(HIT.w, VB.w),
-    height: pct(HIT.h, VB.h),
-  };
-  protected readonly verifyHover = signal(false);
+  protected readonly hits = STAGE_X.map((x) => ({
+    left: pct(x - HIT_W / 2 - VB.x, VB.w),
+    top: pct(HIT_Y - VB.y, VB.h),
+    width: pct(HIT_W, VB.w),
+    height: pct(HIT_H, VB.h),
+  }));
+  /** The stage under the pointer or keyboard focus, drawn highlighted. */
+  protected readonly hovered = signal<number | null>(null);
+  /** The stage whose drawer is open (or last opened). */
+  protected readonly selected = signal(VERIFY);
+  protected readonly selectedDetails = computed(() =>
+    STAGE_DETAILS.find((d) => d.id === PULSE_STAGES[this.selected()].id),
+  );
   /** Fixes run from the drawer; they stay done when it reopens. */
   protected readonly fixesDone = signal<VerifyAction['id'][]>([]);
 

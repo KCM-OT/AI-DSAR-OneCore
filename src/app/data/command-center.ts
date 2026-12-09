@@ -451,3 +451,139 @@ export const VERIFY_SLOWDOWN = {
     },
   ] as readonly VerifyAction[],
 };
+
+// ---- What each healthy Platform pulse stage is doing (its details drawer). Verify identity has
+// its own drawer, VERIFY_SLOWDOWN above.
+
+export interface StageRequest {
+  id: string;
+  type: RequestType;
+  requester: string;
+  /** What's happening to it at this stage. */
+  note: string;
+}
+
+export interface StageDetails {
+  /** Matches a PULSE_STAGES id. */
+  id: string;
+  title: string;
+  summary: string;
+  metrics: readonly VerifyMetric[];
+  breakdown: { title: string; rows: readonly { label: string; count: number; note?: string }[] };
+  requests: { title: string; rows: readonly StageRequest[] };
+}
+
+export const STAGE_DETAILS: readonly StageDetails[] = [
+  {
+    id: 'intake',
+    title: 'Intake',
+    summary:
+      'All four channels are flowing normally. New requests are logged, checked for duplicates and acknowledged within a minute.',
+    metrics: [
+      { label: 'Acknowledged within 1 min', value: '98%', usual: '97%' },
+      { label: 'Duplicates caught', value: '2', usual: '1–2 a day' },
+      { label: 'Sorted by the Privacy Agent', value: '100%', usual: '100%' },
+    ],
+    breakdown: {
+      title: 'Arrivals by channel today',
+      rows: [
+        { label: 'Web forms', count: 6 },
+        { label: 'Privacy Agent', count: 4 },
+        { label: 'Email', count: 3 },
+        { label: 'Intake API', count: 1 },
+      ],
+    },
+    requests: {
+      title: 'Just arrived',
+      rows: [
+        { id: 'DSR-4199', type: 'Access', requester: 'leo.schmidt@yahoo.com', note: 'Web form · acknowledged' },
+        { id: 'DSR-4198', type: 'Erasure', requester: 'arjun.n@work.io', note: 'Privacy Agent · acknowledged' },
+        { id: 'DSR-4197', type: 'Access', requester: 'kai.m@mail.de', note: 'Email · acknowledged' },
+      ],
+    },
+  },
+  {
+    id: 'collect',
+    title: 'Collect data',
+    summary:
+      'Data is being gathered from all four connected systems, and every one is answering normally. Collection is a little faster than usual.',
+    metrics: [
+      { label: 'Median time to collect', value: '4.1 hours', usual: '4.5 hours' },
+      { label: 'Systems answering', value: '4 of 4', usual: '4 of 4' },
+      { label: 'Collecting now', value: '5', usual: '4–6' },
+    ],
+    breakdown: {
+      title: 'Records found today, by system',
+      rows: [
+        { label: 'Salesforce', count: 38, note: 'Customer records' },
+        { label: 'Zendesk', count: 24, note: 'Tickets and transcripts' },
+        { label: 'Marketo', count: 17, note: 'Marketing profiles' },
+        { label: 'Internal warehouse', count: 11, note: 'Transactions and rewards' },
+      ],
+    },
+    requests: {
+      title: 'Collecting now',
+      rows: [
+        { id: 'DSR-4184', type: 'Access', requester: 'mia.fischer@yahoo.com', note: '3 of 4 systems done' },
+        { id: 'DSR-4185', type: 'Portability', requester: 'mateo.g@icloud.com', note: '2 of 4 systems done' },
+        { id: 'DSR-4187', type: 'Erasure', requester: 'ravi.k@yahoo.com', note: 'Deleting in Marketo' },
+        { id: 'DSR-4188', type: 'Access', requester: 'zoe.walsh@gmail.com', note: '1 of 4 systems done' },
+        { id: 'DSR-4190', type: 'Erasure', requester: 'anon-ref-4519', note: 'Deleting in Salesforce' },
+      ],
+    },
+  },
+  {
+    id: 'respond',
+    title: 'Review & respond',
+    summary:
+      'Responses are being reviewed on time. The Privacy Agent drafts each one and redacts third-party data, then a reviewer approves it.',
+    metrics: [
+      { label: 'Median time in review', value: '6 hours', usual: '7 hours' },
+      { label: 'Approved first time', value: '92%', usual: '90%' },
+      { label: 'Awaiting review', value: '4', usual: '3–5' },
+    ],
+    breakdown: {
+      title: 'Awaiting review, by reviewer',
+      rows: [
+        { label: 'Amara Reyes', count: 2 },
+        { label: 'Daniel Kim', count: 1 },
+        { label: 'Priya Nair', count: 1 },
+      ],
+    },
+    requests: {
+      title: 'Awaiting review',
+      rows: [
+        { id: 'DSR-4191', type: 'Erasure', requester: 'jack.t@gmail.com', note: 'Amara Reyes · draft ready' },
+        { id: 'DSR-4192', type: 'Access', requester: 'daniel.r@yahoo.com', note: 'Amara Reyes · 2 redactions to check' },
+        { id: 'DSR-4193', type: 'Erasure', requester: 'lena.m@work.io', note: 'Daniel Kim · draft ready' },
+        { id: 'DSR-4194', type: 'Access', requester: 'nora.j@proton.me', note: 'Priya Nair · draft ready' },
+      ],
+    },
+  },
+  {
+    id: 'delivered',
+    title: 'Delivered',
+    summary:
+      'Responses are reaching data subjects. Nothing has bounced today, and most secure portal links are opened within a day.',
+    metrics: [
+      { label: 'Opened within 24 hours', value: '84%', usual: '80%' },
+      { label: 'Bounced', value: '0', usual: '0–1 a day' },
+      { label: 'Closed within SLA', value: '94%', usual: '93%' },
+    ],
+    breakdown: {
+      title: 'Delivered today, by method',
+      rows: [
+        { label: 'Secure portal', count: 7 },
+        { label: 'Email', count: 2 },
+      ],
+    },
+    requests: {
+      title: 'Delivered most recently',
+      rows: [
+        { id: 'DSR-4195', type: 'Access', requester: 'lucia.d@proton.me', note: 'Secure portal · opened' },
+        { id: 'DSR-4196', type: 'Portability', requester: 'tom.h@proton.me', note: 'Secure portal · not opened yet' },
+        { id: 'DSR-4186', type: 'Portability', requester: 'yuki.t@work.io', note: 'Email · sent' },
+      ],
+    },
+  },
+];
