@@ -193,7 +193,14 @@
   </div>
 
   <div class="user">
-    <button class="user-button" type="button" aria-label="Open user menu">
+    <button
+      class="user-button"
+      type="button"
+      [attr.aria-label]="'Account: ' + user.name + ', ' + user.role"
+      [ocMenuTrigger]="userMenu"
+      placement="top-start"
+      [offset]="4"
+    >
       <oc-avatar [initials]="user.initials" [label]="user.name" [showTooltip]="false" />
       <span class="user-text">
         <span class="user-name">{{ user.name }}</span>
@@ -202,10 +209,44 @@
       </span>
       <img class="user-chevron" src="nav/user-chevron.svg" alt="" width="13.9986" height="13.9986" />
     </button>
+
+    <!-- User menu, ported from the RoPA OneCore app (Figma node 2260:769): opens upward from the
+         top edge of the account button. -->
+    <ng-template #userMenu>
+      <oc-menu class="user-menu" [attr.aria-label]="'Account menu for ' + user.name">
+        <div class="menu-profile">
+          <oc-avatar [initials]="user.initials" [label]="user.name" [showTooltip]="false" />
+          <span class="menu-text">
+            <span class="menu-title">{{ user.name }}</span>
+            <span class="menu-sub">{{ user.role }}</span>
+            <span class="menu-sub">{{ user.email }}</span>
+          </span>
+        </div>
+        <oc-menu-separator />
+        <div class="menu-entity">
+          <span class="entity-mark" aria-hidden="true">{{ entity.name[0] }}</span>
+          <span class="menu-text">
+            <span class="menu-title">{{ entity.name }}</span>
+            <span class="menu-sub">{{ entity.detail }}</span>
+          </span>
+          <oc-badge>{{ entity.plan }}</oc-badge>
+        </div>
+        <oc-menu-separator />
+        <!-- Customize view and Sign out have no destination in this prototype. -->
+        <button oc-menu-item>
+          <span class="menu-label">Customize view...</span>
+          <kbd class="menu-shortcut" aria-label="Command period">&#8984;.</kbd>
+        </button>
+        <button oc-menu-item (click)="openSettings()">Settings</button>
+        <oc-menu-separator />
+        <button oc-menu-item variant="destructive">Sign out</button>
+      </oc-menu>
+    </ng-template>
   </div>
 </aside>
 
 <div class="main">
+  @if (showTopBar) {
   <header class="topbar">
     <span class="tenant">{{ tenant }}</span>
     <div class="tools">
@@ -232,6 +273,7 @@
       </button>
     </div>
   </header>
+  }
   <main class="content">
     <router-outlet />
   </main>

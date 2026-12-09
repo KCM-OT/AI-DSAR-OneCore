@@ -2,12 +2,14 @@ import { Component, ElementRef, inject, signal, viewChild } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { OcAvatar } from '@onetrust/onecore/avatar';
+import { OcBadge } from '@onetrust/onecore/badge';
 import { OcButton } from '@onetrust/onecore/button';
 import { OcIcon } from '@onetrust/onecore/icon';
 import { OcIconButton } from '@onetrust/onecore/icon-button';
+import { OcMenu, OcMenuItem, OcMenuSeparator, OcMenuTrigger } from '@onetrust/onecore/menu';
 import { filter } from 'rxjs';
 import { CHAT_THREADS } from '../data/chats';
-import { SIGNED_IN_USER, TENANT } from '../data/meridian';
+import { SIGNED_IN_USER, TENANT, TENANT_ENTITY } from '../data/meridian';
 import { MODULE_LINKS, WORKSPACE_LINKS } from './nav';
 
 // OneTrust application chrome: the dark left navigation and the tenant top bar. OneCore has no
@@ -15,7 +17,20 @@ import { MODULE_LINKS, WORKSPACE_LINKS } from './nav';
 // OneCore dark mode (data-mode="dark"), so its tokens resolve to their dark values.
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, OcAvatar, OcButton, OcIcon, OcIconButton],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    OcAvatar,
+    OcBadge,
+    OcButton,
+    OcIcon,
+    OcIconButton,
+    OcMenu,
+    OcMenuItem,
+    OcMenuSeparator,
+    OcMenuTrigger,
+  ],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })
@@ -25,6 +40,10 @@ export class AppShell {
   protected readonly chats = CHAT_THREADS;
   protected readonly user = SIGNED_IN_USER;
   protected readonly tenant = TENANT;
+  // The organisation shown in the user menu.
+  protected readonly entity = TENANT_ENTITY;
+  // The tenant top bar is hidden for now (2026-12-09); set to true to bring it back.
+  protected readonly showTopBar = false;
 
   /** Icon-only sidebar, toggled from the header button. */
   protected readonly collapsed = signal(false);
@@ -52,6 +71,11 @@ export class AppShell {
         const chatUrl = /^\/chats?(\/|$|\?)/.test(e.urlAfterRedirects);
         if (chatUrl || history.state?.chatMenu) this.chatOpen.set(true);
       });
+  }
+
+  // The user menu's Settings item.
+  protected openSettings(): void {
+    this.router.navigateByUrl('/settings');
   }
 
   // Focus follows the slide, so keyboard users land in the menu that just appeared.

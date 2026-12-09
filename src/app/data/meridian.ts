@@ -6,9 +6,13 @@ export const SIGNED_IN_USER = {
   firstName: 'Amara',
   initials: 'AR',
   role: 'Privacy Program Manager',
+  email: 'amara.reyes@meridianbrands.example',
 };
 
 export const TENANT = 'Meridian Brands';
+
+// The organisation card in the user menu.
+export const TENANT_ENTITY = { name: TENANT, detail: 'Enterprise • Production', plan: 'Enterprise' };
 
 export interface ProfileRow {
   label: string;
